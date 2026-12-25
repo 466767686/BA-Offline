@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## v1.1.3 — 2026-12-26
+
+- **New Gacha Studio dashboard tab**:
+  - per-banner custom featured/UP students;
+  - custom 3★ / 2★ / 1★ pools;
+  - per-banner 3★/2★/1★ rates and UP share;
+  - optional first-pull guaranteed character and 10-pull 3★ guarantee;
+  - banner search and character search;
+  - configuration saved to `gacha_config.json` and applied on the next pull.
+- Direct bundle refreshed to `ba_offline-direct-v1.6.zip`; the module v1.6
+  carries a small `rootfs_update/` overlay so server/dashboard changes no
+  longer require rebuilding the 2.4 GB rootfs.
+- Existing v1.5 users can update with the plain module v1.6 (no rootfs
+  redownload) or flash the direct v1.6 bundle.
+
 ## v1.1.2 — 2026-12-26
 
 - **Fix fresh-install login after AiriSDK succeeds**: the client's

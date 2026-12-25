@@ -18,13 +18,13 @@
 
 | 文件名 | 新手要不要下 | 作用 |
 | --- | --- | --- |
-| `ba_offline-direct-v1.5.zip` | **只要这个** | 一键包：模块 + 运行脚本 + 干净 rootfs，约 1.1 GB |
-| `ba_offline-module-v1.5.zip` | 不要 | 只有已经部署过 rootfs 的人用 |
-| `ba-offline-support-v1.5.zip` | 不要 | 手动安装/排查用，不含 rootfs |
+| `ba_offline-direct-v1.6.zip` | **只要这个** | 一键包：模块 + 运行脚本 + 干净 rootfs，约 1.1 GB |
+| `ba_offline-module-v1.6.zip` | 不要 | 只有已经部署过 rootfs 的人用 |
+| `ba-offline-support-v1.6.zip` | 不要 | 手动安装/排查用，不含 rootfs |
 | `SchaleGM-Toolkit-v1.0.14.apk` | 可选 | 游戏内 GM 悬浮窗；不影响离线服务，需 LSPosed |
 | `Source code (zip/tar.gz)` | 不要 | GitHub 自动生成的源码，不是安装包 |
 
-**只下载 `ba_offline-direct-v1.5.zip`，不要解压它。**
+**只下载 `ba_offline-direct-v1.6.zip`，不要解压它。**
 
 ## 安装步骤
 
@@ -35,14 +35,14 @@
 1. 打开 KernelSU Manager。
 2. 进入“模块”。
 3. 点“安装”/“+”按钮。
-4. 选择刚下载的 `ba_offline-direct-v1.5.zip`。
+4. 选择刚下载的 `ba_offline-direct-v1.6.zip`。
 5. 等待管理器处理完（文件较大，可能较慢），然后重启手机。
 
 用 Magisk：
 
 1. 打开 Magisk。
 2. 进入“模块” → “从本地安装”。
-3. 选择 `ba_offline-direct-v1.5.zip`。
+3. 选择 `ba_offline-direct-v1.6.zip`。
 4. 安装完成后重启手机。
 
 重启后打开管理器，确认模块 **BA Offline Server** 存在并处于启用状态。
@@ -91,6 +91,18 @@ Magisk 用户：可能看不到 `< >`，直接用浏览器打开上面的地址�
 3. 强制停止并重开游戏。
 
 **只玩离线服务器不需要安装这个 APK。**
+
+## 卡池工坊（修改概率与出货池）
+
+面板新增「卡池工坊」标签，可对**已上架卡池**做覆盖：
+
+- 选择卡池（可搜索 ID / 名称 / UP 学生）；默认会选最新有 UP 的卡池。
+- 设置 3★ / 2★ / 1★ 概率（总和必须 100%）、3★ 中 UP 的占比、首抽保底学生。
+- 选择两个或更多 UP 学生、自定义 3★ / 2★ / 1★ 出货池；留空使用默认池。
+- 勾选「10 连必出 3★」后，10 连里没有 3★ 时最后一位保底。
+- 保存后下一次抽卡生效，并自动写入 `gacha_config.json`。
+
+注意：游戏内卡池封面、标题和官方概率弹窗不会变；这里只改服务器实际抽卡结果。当前卡池时间由「卡池时间机器」控制，若列表里没有你看到的卡池，先把服务器时间调到对应日期。
 
 ## 常见问题
 

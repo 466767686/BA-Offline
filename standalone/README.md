@@ -2,7 +2,7 @@
 
 This directory contains the host-side files for the standalone Blue Archive
 offline stack. It is **not** a flashable module; use `../server-module/` for the
-KernelSU/Magisk module. The Release asset `ba_offline-direct-v1.5.zip` packs
+KernelSU/Magisk module. The Release asset `ba_offline-direct-v1.6.zip` packs
 these runtime files and a clean rootfs together for one-flash installation.
 
 ## Mapping to the device

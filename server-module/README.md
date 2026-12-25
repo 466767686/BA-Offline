@@ -6,7 +6,7 @@ WebUI dashboard.
 
 ## Direct bundle (recommended)
 
-The release asset `ba_offline-direct-v1.5.zip` contains the module **and** a
+The release asset `ba_offline-direct-v1.6.zip` contains the module **and** a
 clean runtime payload:
 
 ```text

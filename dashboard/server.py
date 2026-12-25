@@ -619,6 +619,10 @@ class Handler(BaseHTTPRequestHandler):
                 preferred = None
             self.j(200, get_game_overview(preferred))
             return
+        if path == "/api/gacha/studio":
+            ok, data = admin_api("GET", "/api/admin/gacha/studio")
+            self.j(200 if ok else 502, data if isinstance(data, dict) else {"ok": ok, "data": data})
+            return
         if path == "/api/logs":
             name = qs.get("name", ["shittim"])[0]
             try:
@@ -650,10 +654,18 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         try:
             n = int(self.headers.get("Content-Length", "0") or 0)
-            raw = self.rfile.read(min(n, 16384)).decode("utf-8", "replace")
+            raw = self.rfile.read(min(n, 2_000_000)).decode("utf-8", "replace")
             body = json.loads(raw or "{}")
         except Exception:
             self.j(400, {"ok": False, "error": "bad request"})
+            return
+        if u.path == "/api/gacha/studio":
+            payload = body.get("config")
+            if not isinstance(payload, dict):
+                self.j(400, {"ok": False, "error": "config 不能为空"})
+                return
+            ok, data = admin_api("POST", "/api/admin/gacha/studio", {"config": payload})
+            self.j(200 if ok else 400, data if isinstance(data, dict) else {"ok": ok, "data": data})
             return
         if u.path == "/api/action":
             name = body.get("action")

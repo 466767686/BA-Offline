@@ -35,6 +35,13 @@ if [ "$NEED_ROOTFS" = 1 ] && [ -f "$MODDIR/rootfs.tar.gz" ]; then
   fi
 fi
 
+# Apply the small server/dashboard overlay after the rootfs exists. This lets
+# the module carry server feature updates without re-shipping the 2.4 GB rootfs.
+if [ -d "$MODDIR/rootfs_update" ] && [ -d "$BASE/rootfs/root/workspace/ba-offline" ]; then
+  cp -a "$MODDIR/rootfs_update/." "$BASE/rootfs/" >> "$LOGS/install.log" 2>&1
+  echo "$(date) rootfs update synced from module" >> "$LOGS/install.log"
+fi
+
 i=0
 while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 180 ]; do sleep 2; i=$((i+1)); done
 sleep 5

@@ -134,7 +134,7 @@ Follow the step-by-step guide in [docs/SERVER_SETUP.md](docs/SERVER_SETUP.md).
 
 The public distribution repository is
 **[466767686/BA-Offline](https://github.com/466767686/BA-Offline)**. The easiest
-on-device install is its Release asset **`ba_offline-direct-v1.5.zip`**:
+on-device install is its Release asset **`ba_offline-direct-v1.6.zip`**:
 
 1. Download it and flash it in KernelSU Manager (or Magisk Manager).
 2. Reboot once. On first boot `service.sh` copies the runtime and extracts the
