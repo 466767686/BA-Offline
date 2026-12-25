@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## v1.1.1 — 2026-12-26
+
+- **Fix first-boot CA race (100404 / certificate unknown)**: `ctl start` now
+  refreshes the CA on the "already running" path as well as the cold-start
+  path, and waits for mitmproxy's CA to appear before installing it. The first
+  game launch no longer uses the stale public CA shipped in the runtime.
+- Direct bundle refreshed to `ba_offline-direct-v1.4.zip` (module v1.4).
+- If a first launch already hit 100404 with an older bundle, run the updated
+  `ctl start` (or blink/refresh the module) and restart the game; the CA is
+  regenerated and installed automatically.
+
 ## v1.1.0 — 2026-12-26
 
 ### Added

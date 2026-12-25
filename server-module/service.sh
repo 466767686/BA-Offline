@@ -6,12 +6,15 @@ BASE=/data/adb/ba-offline
 LOGS=$BASE/logs
 mkdir -p "$LOGS"
 
-# First install: copy ctl + device scripts from the bundled runtime payload.
-if [ -f "$MODDIR/runtime/ctl" ] && [ ! -x "$BASE/ctl" ]; then
+# Sync ctl/device scripts from the bundled runtime payload on every boot.
+# Always updating is important for upgrades: a newer module may carry a ctl
+# fix while an older /data/adb/ba-offline/ctl already exists. The rootfs and
+# data are left untouched.
+if [ -f "$MODDIR/runtime/ctl" ]; then
   mkdir -p "$BASE"
   cp -a "$MODDIR/runtime/." "$BASE/" >> "$LOGS/install.log" 2>&1
   chmod 755 "$BASE/ctl" "$BASE/device/"*.sh "$BASE/device/dnsrelay" 2>/dev/null
-  echo "$(date) runtime copied from module" >> "$LOGS/install.log"
+  echo "$(date) runtime synced from module" >> "$LOGS/install.log"
 fi
 
 # First install: extract the bundled clean rootfs. Skip when the device already
