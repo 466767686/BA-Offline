@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/466767686/BA-Offline/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/466767686/BA-Offline?style=for-the-badge&color=4a9eff"></a>
-  <img alt="License" src="https://img.shields.io/github/license/466767686/BA-Offline?style=for-the-badge&color=22c55e">
+  <a href="https://github.com/466767686/Schale-GM-Toolkit/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/466767686/Schale-GM-Toolkit?style=for-the-badge&color=4a9eff"></a>
+  <img alt="License" src="https://img.shields.io/github/license/466767686/Schale-GM-Toolkit?style=for-the-badge&color=22c55e">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%20arm64-3ddc84?style=for-the-badge">
   <img alt="LSPosed" src="https://img.shields.io/badge/LSPosed-native%20ImGui-9b6bff?style=for-the-badge">
   <img alt=".NET" src="https://img.shields.io/badge/server-.NET%2010-512bd4?style=for-the-badge">
@@ -114,7 +114,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### 1. Install the LSPosed module
 
-1. Download the latest APK from [Releases](https://github.com/466767686/BA-Offline/releases) (or build it below).
+1. Download the latest APK from [Releases](https://github.com/466767686/Schale-GM-Toolkit/releases) (or build it below).
 2. Install it on the rooted arm64 Android device.
 3. Enable **Schale GM Toolkit** in LSPosed Manager; `com.YostarJP.BlueArchive`
    appears as the recommended scope.
@@ -140,8 +140,9 @@ The easiest on-device install is the Release asset **`ba_offline-direct-v1.3.zip
 
 Requirements: root manager, Blue Archive **JP 1.75.479435** installed with its
 resources downloaded, and ~4 GB free while extracting. The direct bundle ships
-a fresh database and a generic AiriSDK mock; it does not contain any personal
-account, save or CA private key.
+a fresh database and a generic AiriSDK mock; it starts a new Shittim account
+and does not migrate an existing save or contain any personal account, save
+or CA private key.
 
 The module WebUI is a KernelSU-family feature. On Magisk Manager, the action
 button is available but the embedded `webroot` may not be shown. For manual /

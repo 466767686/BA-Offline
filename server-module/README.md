@@ -49,8 +49,9 @@ system/bin/ba-offline  # CLI wrapper for ctl
 - At least ~4 GB free for rootfs extraction plus the module ZIP.
 - The game UID is detected dynamically (the scripts no longer require 10287).
 
-The clean runtime uses a fresh database and a generic AiriSDK mock; no personal
-account data, CA private key, or existing save is bundled.
+The clean runtime uses a fresh database and a generic AiriSDK mock; it starts
+a new Shittim account. No personal account data, CA private key, or existing save
+is bundled.
 
 ```bash
 su -c /data/adb/ba-offline/ctl status

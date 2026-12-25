@@ -144,7 +144,8 @@ Starting a working VPN removes the rules automatically; stopping the server with
 
 ## First-run behavior
 
-The direct bundle starts with no `/data/adb/ba-offline` directory:
+The direct bundle starts with no `/data/adb/ba-offline` directory and a fresh
+Shittim account (existing saves are not migrated):
 
 1. `service.sh` copies `runtime/ctl` and `runtime/device/` into
    `/data/adb/ba-offline/`.
