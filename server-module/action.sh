@@ -1,9 +1,13 @@
 #!/system/bin/sh
 BASE=/data/adb/ba-offline
+MODDIR=${0%/*}
 LOG=$BASE/logs/action.log
 mkdir -p "$BASE/logs"
 {
   echo "action $(date)"
+  if [ -x "$MODDIR/patch_metadata.sh" ]; then
+    "$MODDIR/patch_metadata.sh" "$MODDIR" >> "$BASE/logs/metadata_patch.log" 2>&1
+  fi
   "$BASE/ctl" start
   "$BASE/ctl" dashboard
   # Prefer the module WebUI deep link supported by newer KernelSU.

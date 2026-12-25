@@ -3,6 +3,20 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## v1.1.2 — 2026-12-26
+
+- **Fix fresh-install login after AiriSDK succeeds**: the client's
+  `global-metadata.dat` still contains the official Nexon gateway RSA key, so
+  the server cannot decode its first gateway handshake and the client shows
+  "データを取得できませんでした". The v1.5 module now bundles the 1.75.479435
+  patched metadata and installs it into the game's external IL2CPP metadata
+  path at boot/action time (version- and hash-guarded).
+- Direct bundle refreshed to `ba_offline-direct-v1.5.zip` (module v1.5).
+- v1.4 users can flash v1.5 without clearing the rootfs/account; the runtime
+  and metadata patch are synced on boot.
+- The metadata payload is not committed to git; it is shipped in the release
+  module/support assets.
+
 ## v1.1.1 — 2026-12-26
 
 - **Fix first-boot CA race (100404 / certificate unknown)**: `ctl start` now

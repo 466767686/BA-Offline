@@ -18,13 +18,13 @@
 
 | 文件名 | 新手要不要下 | 作用 |
 | --- | --- | --- |
-| `ba_offline-direct-v1.4.zip` | **只要这个** | 一键包：模块 + 运行脚本 + 干净 rootfs，约 1.1 GB |
-| `ba_offline-module-v1.4.zip` | 不要 | 只有已经部署过 rootfs 的人用 |
-| `ba-offline-support-v1.4.zip` | 不要 | 手动安装/排查用，不含 rootfs |
+| `ba_offline-direct-v1.5.zip` | **只要这个** | 一键包：模块 + 运行脚本 + 干净 rootfs，约 1.1 GB |
+| `ba_offline-module-v1.5.zip` | 不要 | 只有已经部署过 rootfs 的人用 |
+| `ba-offline-support-v1.5.zip` | 不要 | 手动安装/排查用，不含 rootfs |
 | `SchaleGM-Toolkit-v1.0.14.apk` | 可选 | 游戏内 GM 悬浮窗；不影响离线服务，需 LSPosed |
 | `Source code (zip/tar.gz)` | 不要 | GitHub 自动生成的源码，不是安装包 |
 
-**只下载 `ba_offline-direct-v1.4.zip`，不要解压它。**
+**只下载 `ba_offline-direct-v1.5.zip`，不要解压它。**
 
 ## 安装步骤
 
@@ -35,14 +35,14 @@
 1. 打开 KernelSU Manager。
 2. 进入“模块”。
 3. 点“安装”/“+”按钮。
-4. 选择刚下载的 `ba_offline-direct-v1.4.zip`。
+4. 选择刚下载的 `ba_offline-direct-v1.5.zip`。
 5. 等待管理器处理完（文件较大，可能较慢），然后重启手机。
 
 用 Magisk：
 
 1. 打开 Magisk。
 2. 进入“模块” → “从本地安装”。
-3. 选择 `ba_offline-direct-v1.4.zip`。
+3. 选择 `ba_offline-direct-v1.5.zip`。
 4. 安装完成后重启手机。
 
 重启后打开管理器，确认模块 **BA Offline Server** 存在并处于启用状态。
@@ -111,6 +111,17 @@ Magisk 用户：可能看不到 `< >`，直接用浏览器打开上面的地址�
 3. 等 20–30 秒，再重新打开游戏。
 
 v1.4 的一键包已经修复这个首次启动竞态；如果仍报错，检查游戏版本和模块日志。
+
+### 进入游戏后提示「データを取得できませんでした」
+这是游戏客户端的 `global-metadata.dat` 仍在用官方网关公钥，服务器无法解开握手。v1.5 模块会在开机时自动检查并替换这个文件；请使用 v1.5 或更新版本。
+
+如果已经安装 v1.4 并遇到这个错误：升级到 v1.5，或手动把对应补丁文件放到：
+
+```text
+/sdcard/Android/data/com.YostarJP.BlueArchive/files/il2cpp/Metadata/global-metadata.dat
+```
+
+替换后完全重启游戏即可。该补丁只适用于 **JP 1.75.479435**。
 
 ### 游戏登录报错
 先核对游戏版本是否为 JP 1.75.479435。更高版本可能不兼容当前服务端。不要先安装其他 GM 模块或改包。

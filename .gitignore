@@ -41,3 +41,4 @@ __pycache__/
 # direct/offline release build artifacts
 /ba_offline-direct-*.zip
 /rootfs-clean.tar.gz
+/server-module/metadata/global-metadata.dat

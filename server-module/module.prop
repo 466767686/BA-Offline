@@ -1,6 +1,6 @@
 id=ba_offline
 name=BA Offline Server
-version=v1.4
-versionCode=5
+version=v1.5
+versionCode=6
 author=local
 description=Blue Archive offline server; standalone KernelSU WebUI + optional bundled runtime
