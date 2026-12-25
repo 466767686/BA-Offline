@@ -1,0 +1,222 @@
+#!/system/bin/sh
+set -u
+BASE=/data/adb/ba-offline
+ROOTFS=$BASE/rootfs
+DEV=$BASE/device
+LOGS=$BASE/logs
+mkdir -p "$LOGS"
+log() { echo "$(date '+%F %T') $*" >> "$LOGS/ctl.log"; }
+
+if [ "$(id -u)" != "0" ]; then
+  echo "need root (su)"
+  exit 1
+fi
+
+# KernelSU's action.bat/service runs under the manager app's cgroup. Android's
+# cached-app freezer can freeze every process in that cgroup (observed as a
+# dotnet process stuck in do_freezer_trap). Move ourselves to the root cgroup
+# so all children (server, proxy, dashboard, watcher) survive.
+echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+
+# Resolve the game uid for this device. The scripts assume the package name,
+# not a particular install uid (the development device happened to be 10287).
+GAME_UID=$(stat -c %u /data/user/0/com.YostarJP.BlueArchive 2>/dev/null)
+[ -n "$GAME_UID" ] || GAME_UID=$(stat -c %u /data/data/com.YostarJP.BlueArchive 2>/dev/null)
+GAME_UID=${GAME_UID:-10287}
+export GAME_UID
+if [ ! -d "$ROOTFS/root/workspace/ba-offline" ]; then
+  echo "missing rootfs at $ROOTFS"
+  exit 1
+fi
+
+mount_chroot_fs() {
+  for d in proc dev sys; do
+    [ -d "$ROOTFS/$d" ] || mkdir -p "$ROOTFS/$d"
+    grep -q " $ROOTFS/$d " /proc/mounts 2>/dev/null || mount --rbind "/$d" "$ROOTFS/$d" 2>/dev/null || true
+  done
+}
+
+bind_dashboard_paths() {
+  mkdir -p "$ROOTFS/data/local/tmp" "$ROOTFS/data/user/0/com.YostarJP.BlueArchive" "$ROOTFS/data/adb/ba-offline/logs"
+  grep -q " $ROOTFS/data/local/tmp " /proc/mounts 2>/dev/null || mount --bind /data/local/tmp "$ROOTFS/data/local/tmp" 2>/dev/null || true
+  grep -q " $ROOTFS/data/user/0/com.YostarJP.BlueArchive " /proc/mounts 2>/dev/null || mount --bind /data/user/0/com.YostarJP.BlueArchive "$ROOTFS/data/user/0/com.YostarJP.BlueArchive" 2>/dev/null || true
+  grep -q " $ROOTFS/data/adb/ba-offline/logs " /proc/mounts 2>/dev/null || mount --bind /data/adb/ba-offline/logs "$ROOTFS/data/adb/ba-offline/logs" 2>/dev/null || true
+}
+
+start_gms_watcher() {
+  if [ -f /data/local/tmp/gms_fastfail.pid ]; then
+    p=$(cat /data/local/tmp/gms_fastfail.pid 2>/dev/null)
+    if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then return 0; fi
+  fi
+  if [ -f "$DEV/gms_fastfail.sh" ]; then
+    setsid sh "$DEV/gms_fastfail.sh" >/dev/null 2>&1 < /dev/null &
+    log "gms fastfail watcher started"
+  fi
+}
+
+stop_gms_watcher() {
+  if [ -f /data/local/tmp/gms_fastfail.pid ]; then
+    p=$(cat /data/local/tmp/gms_fastfail.pid 2>/dev/null)
+    [ -n "$p" ] && kill "$p" 2>/dev/null || true
+    rm -f /data/local/tmp/gms_fastfail.pid
+  fi
+  UIDS=""
+  [ -f /data/local/tmp/gms_fastfail.uids ] && UIDS=$(cat /data/local/tmp/gms_fastfail.uids 2>/dev/null)
+  for pkg in com.android.vending com.google.android.gms; do
+    for d in /data/user/0/$pkg /data/data/$pkg; do
+      if [ -d "$d" ]; then
+        u=$(stat -c %u "$d" 2>/dev/null)
+        case " $UIDS " in *" $u "*) ;; *) [ -n "$u" ] && UIDS="$UIDS $u";; esac
+        break
+      fi
+    done
+  done
+  rm -f /data/local/tmp/gms_fastfail.uids
+  for u in $UIDS; do
+    while iptables -w -D OUTPUT -m owner --uid-owner "$u" -j BA_GPLAY_FAST 2>/dev/null; do :; done
+    while ip6tables -w -D OUTPUT -m owner --uid-owner "$u" -j BA_GPLAY_FAST6 2>/dev/null; do :; done
+  done
+}
+
+start_dashboard() {
+  mount_chroot_fs
+  bind_dashboard_paths
+  chroot "$ROOTFS" /bin/bash -c 'export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; cd /root/workspace/ba-offline && bash dashboard/start_dashboard.sh' >> "$LOGS/dashboard.log" 2>&1
+  log "dashboard requested"
+}
+
+sync_ca() {
+  CAH=$(chroot "$ROOTFS" /bin/bash -c 'export PATH=/usr/bin:/bin:/usr/sbin:/sbin; openssl x509 -in /root/.mitmproxy/mitmproxy-ca-cert.pem -noout -subject_hash_old' 2>/dev/null | tr -d '\r\n')
+  if [ -n "$CAH" ]; then
+    cp -f "$ROOTFS/root/.mitmproxy/mitmproxy-ca-cert.pem" "$DEV/mitmproxy-ca.pem"
+    printf '%s\n' "$CAH" > "$DEV/ca.hash"
+    log "CA hash $CAH"
+  else
+    log "failed to compute CA hash"
+  fi
+}
+
+prep_device() {
+  sync_ca
+  sh "$DEV/install_ca.sh" >/dev/null 2>&1 && log "install_ca ok" || log "install_ca failed"
+  sh "$DEV/install_hosts.sh" >/dev/null 2>&1 || log "install_hosts failed"
+  sh "$DEV/setup_iptables.sh" >/dev/null 2>&1 || log "setup_iptables failed"
+  sh "$DEV/clear_sdk_exempt.sh" >/dev/null 2>&1 || true
+  sh "$DEV/setup_ipv6_block.sh" >/dev/null 2>&1 || true
+  cp -f "$DEV/dnsrelay" /data/local/tmp/dnsrelay 2>/dev/null
+  chmod 755 /data/local/tmp/dnsrelay 2>/dev/null
+  if ! pidof dnsrelay >/dev/null 2>&1; then
+    setsid /data/local/tmp/dnsrelay >/dev/null 2>&1 < /dev/null &
+  fi
+  sh "$DEV/setup_dns.sh" >/dev/null 2>&1 || true
+  sh "$DEV/setup_offline_extra.sh" >/dev/null 2>&1 || log "setup_offline_extra failed"
+  start_gms_watcher
+  if [ -f /data/local/tmp/inject_ca_watch.pid ]; then
+    OLD=$(cat /data/local/tmp/inject_ca_watch.pid 2>/dev/null)
+    [ -n "$OLD" ] && kill -0 "$OLD" 2>/dev/null || OLD=""
+  else
+    OLD=""
+  fi
+  if [ -z "${OLD:-}" ]; then
+    setsid sh "$DEV/inject_ca_watch.sh" >/dev/null 2>&1 < /dev/null &
+  fi
+}
+
+start_services() {
+  mount_chroot_fs
+  chroot "$ROOTFS" /bin/bash -c 'export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; cd /root/workspace/ba-offline && bash start_services.sh' >> "$LOGS/services.log" 2>&1
+}
+
+stop_services() {
+  chroot "$ROOTFS" /bin/bash -c 'export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; cd /root/workspace/ba-offline && bash stop_services.sh' >> "$LOGS/services.log" 2>&1
+  if [ -f /data/local/tmp/inject_ca_watch.pid ]; then
+    kill "$(cat /data/local/tmp/inject_ca_watch.pid 2>/dev/null)" 2>/dev/null || true
+  fi
+  pkill -f '/data/local/tmp/dnsrelay' 2>/dev/null || true
+}
+
+health() {
+  chroot "$ROOTFS" /bin/bash -c 'export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; curl -fsS --max-time 4 http://127.0.0.1:5000/api/Queuing/Ping' >/dev/null 2>&1
+}
+refresh_ca() {
+  # mitmproxy may have just generated its CA on a fresh rootfs. Re-read the
+  # current cert and install it after services start; otherwise a new install
+  # would keep the stale CA baked into the support package.
+  sync_ca
+  sh "$DEV/install_ca.sh" >/dev/null 2>&1 && log "install_ca refreshed" || log "install_ca refresh failed"
+}
+
+show_status() {
+  if health; then echo "server: OK"; else echo "server: DOWN"; fi
+  chroot "$ROOTFS" /bin/bash -c 'export PATH=/opt/python/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; pgrep -af "Shittim-Server.dll|mitmdump|offline_dns.py|http.server 5099" || true' 2>/dev/null
+}
+
+detach_services() {
+  for pat in 'gms_fastfail.sh' 'Shittim-Server.dll' 'mitmdump --mode transparent' 'mitmdump --listen-host 127.0.0.1 --listen-port 18081' 'scripts/offline_dns.py' 'http.server 5099'; do
+    for p in $(pgrep -f "$pat" 2>/dev/null); do
+      echo "$p" > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+    done
+  done
+  for f in /data/local/tmp/inject_ca_watch.pid "$ROOTFS/root/workspace/ba-offline/logs/dashboard.pid"; do
+    p=$(cat "$f" 2>/dev/null)
+    [ -n "$p" ] && echo "$p" > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+  done
+  for p in $(pidof dnsrelay 2>/dev/null); do
+    echo "$p" > /sys/fs/cgroup/cgroup.procs 2>/dev/null || true
+  done
+}
+
+case "${1:-}" in
+  start)
+    log "start requested"
+    mount_chroot_fs
+    detach_services
+    start_gms_watcher
+    if health; then
+      log "already running"
+      start_dashboard
+      detach_services
+      show_status
+      exit 0
+    fi
+    prep_device
+    start_services
+    i=0
+    while ! health && [ "$i" -lt 15 ]; do sleep 2; i=$((i+1)); done
+    refresh_ca
+    start_dashboard
+    detach_services
+    show_status
+    ;;
+  stop)
+    log "stop requested"
+    stop_services
+    stop_gms_watcher
+    echo "stopped"
+    ;;
+  restart)
+    log "restart requested"
+    stop_services
+    sleep 1
+    prep_device
+    start_services
+    i=0
+    while ! health && [ "$i" -lt 15 ]; do sleep 2; i=$((i+1)); done
+    refresh_ca
+    start_dashboard
+    detach_services
+    show_status
+    ;;
+  dashboard)
+    detach_services
+    start_dashboard
+    detach_services
+    ;;
+  status)
+    show_status
+    ;;
+  *)
+    echo "usage: $0 {start|stop|restart|dashboard|status}"
+    exit 1
+    ;;
+esac

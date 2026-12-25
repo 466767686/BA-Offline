@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>S.C.H.A.L.E. 控制台 · KernelSU WebUI</title>
+<style>
+:root {
+  --bg: #eaf3fc; --surface: #ffffff; --surface-2: #f2f8ff; --ink: #162642; --muted: #667e9e;
+  --line: rgba(22, 58, 112, 0.12); --blue: #128afa; --blue-lip: #0a64be;
+  --gold: #ffe138; --gold-2: #f7c500; --gold-lip: #c29000; --gold-ink: #1b2c4b;
+  --good: #10b981; --warn: #d97706; --bad: #ef4444; --bad-soft: rgba(239, 68, 68, 0.12);
+  --white-lip: #c9d9ec;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1426; --surface: #132138; --surface-2: #1a2d4c; --ink: #eef6ff; --muted: #84a0c4;
+    --line: rgba(135, 198, 255, 0.15); --blue: #2ea2ff; --blue-lip: #0d63b5;
+    --white-lip: #0e192b; --bad-soft: rgba(251, 113, 133, 0.18); --bad: #fb7185;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100dvh; height: 100vh; }
+.bar {
+  flex: 0 0 auto; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: calc(9px + env(safe-area-inset-top, 0px)) 12px 10px;
+}
+.bar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ico { width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; border: 1.5px solid rgba(18,138,250,0.3); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 5px; }
+.dot.ok { background: var(--good); } .dot.down { background: var(--bad); } .dot.busy { background: var(--warn); animation: p 1s infinite; }
+@keyframes p { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+h1 { font-size: 15px; font-weight: 900; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; }
+.controls { display: flex; align-items: center; gap: 7px; margin-top: 8px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }
+.controls::-webkit-scrollbar { display: none; }
+button, a.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2);
+  color: var(--ink); padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 800;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transform: skewX(-10deg); box-shadow: 0 3px 0 var(--white-lip);
+}
+button span, a.btn span { transform: skewX(10deg); display: inline-block; }
+button:active, a.btn:active { transform: skewX(-10deg) translateY(2px); }
+button.gold { background: linear-gradient(180deg, var(--gold), var(--gold-2)); border-color: transparent; color: var(--gold-ink); box-shadow: 0 3px 0 var(--gold-lip); }
+button.blue { background: var(--blue); border-color: transparent; color: #fff; box-shadow: 0 3px 0 var(--blue-lip); }
+button.danger { background: var(--bad-soft); border-color: transparent; color: var(--bad); box-shadow: 0 3px 0 rgba(239,68,68,0.22); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.frame-wrap { flex: 1 1 auto; position: relative; background: var(--bg); }
+iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+.drawer {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: var(--surface); border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0; box-shadow: 0 -10px 32px rgba(0,0,0,0.28);
+  transform: translateY(105%); transition: transform .22s cubic-bezier(.22,1,.36,1);
+  padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+.drawer.open { transform: translateY(0); }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+pre { margin: 0; padding: 11px; border-radius: 11px; background: #091324; color: #cde2fa; font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 36vh; overflow: auto; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50; background: #10203a; color: #eef6ff; padding: 9px 14px; border-radius: 11px; font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="bar-row">
+      <div class="title-wrap">
+        <img class="ico" src="data:image/webp;base64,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" alt="Schale">
+        <div>
+          <h1>S.C.H.A.L.E. 控制台</h1>
+          <div class="sub"><span id="dot" class="dot"></span><span id="status">KernelSU Root · 检查中…</span></div>
+        </div>
+      </div>
+      <a class="btn" href="http://127.0.0.1:8787/" target="_blank" rel="noopener"><span>浏览器 ↗</span></a>
+    </div>
+    <div class="controls">
+      <button id="btnStart" class="gold"><span>启动服务</span></button>
+      <button id="btnRestart" class="blue"><span>重启</span></button>
+      <button id="btnStop" class="danger"><span>停止</span></button>
+      <button id="btnDash"><span>刷新面板</span></button>
+      <button id="btnToggleLog"><span>Root 终端</span></button>
+    </div>
+  </header>
+  <main class="frame-wrap">
+    <iframe id="frame" title="Schale 完整仪表盘" src="about:blank"></iframe>
+  </main>
+</div>
+<section id="drawer" class="drawer">
+  <div class="drawer-head">
+    <b>KernelSU Root 终端</b>
+    <div style="display:flex;gap:7px">
+      <button id="btnLogs"><span>拉取日志</span></button>
+      <button id="btnCloseDrawer"><span>收起</span></button>
+    </div>
+  </div>
+  <pre id="out">就绪。</pre>
+</section>
+<div id="toast" class="toast"></div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const out = $("out"), dot = $("dot"), status = $("status"), frame = $("frame"), drawer = $("drawer");
+  let busy = false, seq = 0;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove("show"), 2000); }
+  function setBusy(v, txt) { busy = v; ["btnStart","btnStop","btnRestart","btnLogs","btnDash"].forEach(id => $(id).disabled = v); if (v) { dot.className = "dot busy"; if (txt) status.textContent = txt; } }
+  function setStatus(ok, text) { status.textContent = text; dot.className = "dot " + (ok ? "ok" : "down"); }
+  function ksuExec(command) {
+    return new Promise((resolve, reject) => {
+      if (!window.ksu || typeof window.ksu.exec !== "function") { reject(new Error("KernelSU WebUI API 不可用")); return; }
+      const cb = "__ba_cb_" + Date.now() + "_" + (seq++);
+      window[cb] = (errno, stdout, stderr) => { try { delete window[cb]; } catch (e) {} resolve({ errno, stdout: stdout || "", stderr: stderr || "" }); };
+      try { window.ksu.exec(command, "{}", cb); } catch (e) { try { delete window[cb]; } catch (_) {} reject(e); }
+    });
+  }
+  function show(r) { out.textContent = ((r.stdout || "") + (r.stderr ? "\n[stderr]\n" + r.stderr : "")).trim() || "（无输出）"; out.scrollTop = out.scrollHeight; }
+  async function refreshStatus() {
+    const r = await ksuExec("/data/adb/ba-offline/ctl status");
+    const ok = /server:\s*OK/.test((r.stdout || "") + (r.stderr || ""));
+    setStatus(ok, ok ? "ONLINE · 127.0.0.1:8787" : "OFFLINE · 点击启动");
+    show(r); return ok;
+  }
+  function loadFrame() { frame.src = "http://127.0.0.1:8787/?t=" + Date.now(); }
+  async function action(command, label) {
+    if (busy) return;
+    setBusy(true, "正在" + label + "…"); out.textContent = "正在" + label + "…";
+    try { const r = await ksuExec(command); show(r); toast(label + (r.errno === 0 ? "完成" : "结束")); }
+    catch (e) { out.textContent = String(e); drawer.classList.add("open"); toast("执行失败"); }
+    finally { setBusy(false); try { await refreshStatus(); } catch (_) {} loadFrame(); }
+  }
+  async function boot() {
+    if (!window.ksu || typeof window.ksu.exec !== "function") {
+      setStatus(false, "未检测到 KernelSU API · 已直连 8787"); loadFrame(); return;
+    }
+    try { setBusy(true, "正在拉起沙勒本地服…"); const r = await ksuExec("/data/adb/ba-offline/ctl start"); show(r); await refreshStatus(); loadFrame(); }
+    catch (e) { setStatus(false, "启动失败"); out.textContent = String(e); drawer.classList.add("open"); }
+    finally { setBusy(false); }
+  }
+  $("btnStart").onclick = () => action("/data/adb/ba-offline/ctl start", "启动服务器");
+  $("btnStop").onclick = () => action("/data/adb/ba-offline/ctl stop", "停止服务器");
+  $("btnRestart").onclick = () => action("/data/adb/ba-offline/ctl restart", "重启服务器");
+  $("btnDash").onclick = () => { loadFrame(); toast("已刷新面板"); };
+  $("btnToggleLog").onclick = () => drawer.classList.toggle("open");
+  $("btnCloseDrawer").onclick = () => drawer.classList.remove("open");
+  $("btnLogs").onclick = async () => {
+    if (busy) return; setBusy(true);
+    try { show(await ksuExec("tail -n 120 /data/adb/ba-offline/logs/ctl.log 2>/dev/null; echo '--- services ---'; tail -n 80 /data/adb/ba-offline/logs/services.log 2>/dev/null")); }
+    catch (e) { out.textContent = String(e); }
+    setBusy(false);
+  };
+  boot();
+})();
+</script>
+</body>
+</html>

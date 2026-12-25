@@ -1,0 +1,54 @@
+{
+  "ServerConfiguration": {
+    "GameVersion": "1.75.479435",
+    "AuthCurrentVersion": 488412,
+    "HostAddress": "127.0.0.1",
+    "HostPort": "5000",
+    "GatewayPort": "5100",
+    "EnableGateway": true,
+    "ClientInstallDirectory": "",
+    "AutoPatchClientMetadata": false,
+    "ClientMetadataPath": "",
+    "AutoPatchClientSteamOffline": false,
+    "ClientGameAssemblyPath": "",
+    "AutoPatchClientGamescaleIas": false,
+    "ClientGamescaleCorePath": "",
+    "ClientPluginDirectory": "",
+    "AutoManageGrap64": false,
+    "ClientGrap64Path": "",
+    "AutoPatchClientResourceFiles": false,
+    "AutoPatchClientBanners": false,
+    "ClientExcelDbPath": "",
+    "AutoPatchClientStoreUrl": false,
+    "RegionDisplayText": "",
+    "SQLProvider": "SQLite3",
+    "SQLConnectionString": "Data Source=shittim.sqlite3",
+    "UseEncryption": false,
+    "BypassAuthentication": false,
+    "SelectedAccountId": 0,
+    "UseCustomExcel": false,
+    "KoyukiIncident": false,
+    "AutoCheckVersion": false,
+    "AutoUpdateVersion": false,
+    "AutoUpdateResources": true,
+    "OverrideVersionId": "jp175",
+    "OverrideCdnBaseUrl": "http://127.0.0.1:5099",
+    "ExcelDbSqlCipherKey": "52c73d09c9ca0b913f67c498e00dfae70e2f45dd3953b37f14d3a286c6df1dd3",
+    "ExcelDbSqlCipherLicense": "OmNpZDowMDFWSjAwMDAwY3pzaVlZQVE6cGxhdGZvcm06MjY6ZXhwaXJlOm5ldmVyOnZlcnNpb246MTpsaWJ2ZXI6NC4xMC4wOmhtYWM6ODQ1Y2JkMzQ0MDc3YjIxNmRlYTgyOWI3OTIyMzRkM2UwYmUyMzNhYw==",
+    "ServerInfoUrl": "https://d2vaidpni345rp.cloudfront.net/com.nexon.bluearchivesteam/server_config/439170_Live_77acRXMErRIj8461BJ0KXJP3t.json",
+    "PacketLogging": {
+      "RequestPacket": true,
+      "ResponsePacket": false,
+      "ErrorPacket": false,
+      "WireDump": true
+    }
+  },
+  "IrcConfiguration": {
+    "IrcAddress": "127.0.0.1",
+    "IrcPort": 6667,
+    "IrcPassword": "mx123"
+  },
+  "DataFetcherInfo": {
+    "ServerInfoUrl": "https://d2vaidpni345rp.cloudfront.net/com.nexon.bluearchivesteam/server_config/439170_Live_77acRXMErRIj8461BJ0KXJP3t.json"
+  }
+}

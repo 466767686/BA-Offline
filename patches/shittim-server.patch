@@ -1,0 +1,1057 @@
+diff --git a/Schale/MX/GameLogic/DBModel/DBModel.cs b/Schale/MX/GameLogic/DBModel/DBModel.cs
+index 5a2926a..d05be06 100644
+--- a/Schale/MX/GameLogic/DBModel/DBModel.cs
++++ b/Schale/MX/GameLogic/DBModel/DBModel.cs
+@@ -2225,8 +2225,12 @@ namespace Schale.MX.GameLogic.DBModel
+         [Newtonsoft.Json.JsonProperty("ScenarioGroupUniqueId")]
+         public long ScenarioGroupUqniueId { get; set; }
+         public long ScenarioType { get; set; }
++        // JP official serializes only the two fields above for this DB type.
++        [Newtonsoft.Json.JsonIgnore]
+         public Nullable<long> EventContentId { get; set; }
++        [Newtonsoft.Json.JsonIgnore]
+         public DateTime ClearDateTime { get; set; }
++        [Newtonsoft.Json.JsonIgnore]
+         public bool IsReturn { get; set; }
+     }
+ 
+@@ -2531,4 +2535,3 @@ namespace Schale.MX.GameLogic.DBModel
+ 
+ 
+ 
+-
+diff --git a/Schale/MX/NetworkProtocol/NetworkProtocol.cs b/Schale/MX/NetworkProtocol/NetworkProtocol.cs
+index f77b9eb..de925bb 100644
+--- a/Schale/MX/NetworkProtocol/NetworkProtocol.cs
++++ b/Schale/MX/NetworkProtocol/NetworkProtocol.cs
+@@ -113,12 +113,19 @@ namespace Schale.MX.NetworkProtocol
+         public IEnumerable<object>? DailyRecordDBs { get; set; }
+         public List<StreakRecordDB>? StreakRecordDBs { get; set; }
+         public List<AttendanceSeasonRecordDB>? SeasonRecordDBs { get; set; }
++        public IEnumerable<StepupPackageDB>? StepupPackageDBs { get; set; }
+         public bool IsArenaAnonymous { get; set; }
+         // Official always emits these two (as [] when empty).
+         public IEnumerable<object>? AccountLimitedFlashSaleDBs { get; set; } = new List<object>();
+         public IEnumerable<long>? NewlyAddedShopCashIds { get; set; } = new List<long>();
+     }
+ 
++    public class StepupPackageDB
++    {
++        public long Id { get; set; }
++        public long CurrentStep { get; set; }
++    }
++
+     public class AccountAuth2Request : AccountAuthRequest
+     {
+         public override Protocol Protocol { get => Protocol.Account_Auth2; }
+@@ -359,6 +366,38 @@ namespace Schale.MX.NetworkProtocol
+         public List<long>? AccountLevelRewardIds { get; set; }
+     }
+ 
++    public class TacticalRelayLobbyRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.TacticalRelay_Lobby; }
++    }
++
++    public class TacticalRelayLobbyResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.TacticalRelay_Lobby; }
++        public List<object>? PrevSeasonClearHistoryDBs { get; set; } = new();
++    }
++
++    public class CharacterAdaptationSyncRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.CharacterAdaptation_Sync; }
++    }
++
++    public class CharacterAdaptationSyncResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.CharacterAdaptation_Sync; }
++    }
++
++    public class VoiceMailListRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.VoiceMail_List; }
++    }
++
++    public class VoiceMailListResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.VoiceMail_List; }
++        public List<object>? VoiceMailDBs { get; set; } = new();
++    }
++
+     public class CheckAccountLevelRewardRequest : RequestPacket
+     {
+         public override Protocol Protocol { get => Protocol.Account_CheckAccountLevelReward; }
+@@ -3096,6 +3135,37 @@ namespace Schale.MX.NetworkProtocol
+         public EchelonPresetGroupDB? PresetGroupDB { get; set; }
+     }
+ 
++    public class EchelonBatchSaveRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.Echelon_BatchSave; }
++        public List<EchelonDB>? EchelonDBs { get; set; }
++    }
++
++    public class EchelonBatchSaveResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.Echelon_BatchSave; }
++        public List<EchelonDB>? EchelonDBs { get; set; }
++    }
++
++    public class EchelonSuggestionRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.Echelon_Suggestion; }
++        public EchelonType EchelonType { get; set; }
++        public long EchelonNumber { get; set; }
++        public EchelonExtensionType ExtensionType { get; set; }
++        public int ContentType { get; set; }
++        public long StageId { get; set; }
++        public bool IsStrategySkip { get; set; }
++        public bool IsPreset { get; set; }
++        public bool AllowSamePersonality { get; set; }
++        public long[]? ExcludedCharacterServerIds { get; set; }
++    }
++
++    public class EchelonSuggestionResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.Echelon_Suggestion; }
++    }
++
+     public class EliminateRaidLoginRequest : RequestPacket
+     {
+         public override Protocol Protocol { get => Protocol.EliminateRaid_Login; }
+@@ -4763,7 +4833,8 @@ namespace Schale.MX.NetworkProtocol
+     public class MemoryLobbyListResponse : ResponsePacket
+     {
+         public override Protocol Protocol { get => Protocol.MemoryLobby_List; }
+-        public List<MemoryLobbyDB>? MemoryLobbyDBs { get; set; }
++        // JP official carries the plain id list, not DB objects.
++        public List<long>? MemoryLobbyIds { get; set; }
+     }
+ 
+     public class MemoryLobbySetMainRequest : RequestPacket
+@@ -5465,6 +5536,30 @@ namespace Schale.MX.NetworkProtocol
+         public List<long>? ClearedOrignalMissionIds { get; set; }
+     }
+ 
++    public class MissionRetroactiveRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.Mission_Retroactive; }
++        public List<long>? MissionUniqueIds { get; set; }
++    }
++
++    public class MissionRetroactiveResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.Mission_Retroactive; }
++        [OmitWhenEmpty]
++        public List<MissionProgressDB>? MissionProgressDBs { get; set; }
++        public List<long>? DeferredMissionUniqueIds { get; set; }
++    }
++
++    public class MissionNotifyUIEnteredRequest : RequestPacket
++    {
++        public override Protocol Protocol { get => Protocol.Mission_NotifyUIEntered; }
++    }
++
++    public class MissionNotifyUIEnteredResponse : ResponsePacket
++    {
++        public override Protocol Protocol { get => Protocol.Mission_NotifyUIEntered; }
++    }
++
+     // The client's MX.Data.MissionInfo. The first 19 fields are what official actually serializes for MissionListResponse.DailySuddenMissionInfo, in capture order; the rest of the client's struct never shows up in captures and sits here at defaults so it drops off the wire.
+     public class MissionInfo
+     {
+@@ -6326,7 +6421,8 @@ namespace Schale.MX.NetworkProtocol
+     public class ScenarioListResponse : ResponsePacket
+     {
+         public override Protocol Protocol { get => Protocol.Scenario_List; }
+-        public List<ScenarioHistoryDB>? ScenarioHistoryDBs { get; set; }
++        // JP official carries the plain mode-id list, not DB objects.
++        public List<long>? ScenarioHistoryIds { get; set; }
+         public List<ScenarioGroupHistoryDB>? ScenarioGroupHistoryDBs { get; set; }
+         public List<ScenarioCollectionDB>? ScenarioCollectionDBs { get; set; }
+     }
+@@ -7279,7 +7375,3 @@ namespace Schale.MX.NetworkProtocol
+     }
+ 
+ }
+-
+-
+-
+-
+diff --git a/Schale/MX/NetworkProtocol/ProtocolData.cs b/Schale/MX/NetworkProtocol/ProtocolData.cs
+index 560dbbf..5fbef7c 100644
+--- a/Schale/MX/NetworkProtocol/ProtocolData.cs
++++ b/Schale/MX/NetworkProtocol/ProtocolData.cs
+@@ -40,9 +40,9 @@ namespace Schale.MX.NetworkProtocol
+         Account_CheckNexon = 1014,
+         Account_DetachNexon = 1015,
+         Account_ReportXignCodeCheater = 1016,
+-        Account_DismissRepurchasablePopup = 1017,
++        Account_DismissRepurchasablePopup = 1019,
+         Account_InvalidateToken = 1018,
+-        Account_LoginSync = 1019,
++        Account_LoginSync = 1017,
+         Account_VerifyCheckAdultAgree = 1020,
+         Account_SetCheckAdultAgree = 1021,
+         Account_Reset = 1022,
+@@ -80,6 +80,8 @@ namespace Schale.MX.NetworkProtocol
+         Echelon_PresetList = 5002,
+         Echelon_PresetSave = 5003,
+         Echelon_PresetGroupRename = 5004,
++        Echelon_BatchSave = 5005,
++        Echelon_Suggestion = 5006,
+         Campaign_List = 6000,
+         Campaign_EnterMainStage = 6001,
+         Campaign_ConfirmMainStage = 6002,
+@@ -114,6 +116,8 @@ namespace Schale.MX.NetworkProtocol
+         Mission_MultipleGuideReward = 8004,
+         Mission_Sync = 8005,
+         Mission_GuideMissionSeasonList = 8006,
++        Mission_NotifyUIEntered = 8007,
++        Mission_Retroactive = 8008,
+         Attendance_List = 9000,
+         Attendance_Check = 9001,
+         Attendance_Reward = 9002,
+@@ -524,6 +528,24 @@ namespace Schale.MX.NetworkProtocol
+         PermanentRaid_EnterBattle = 54001,
+         PermanentRaid_EndBattle = 54002,
+         PermanentRaid_GiveUp = 54003,
++        SNS_PostRead = 55000,
++        WelcomeCampaign_GetInfo = 56000,
++        WelcomeCampaign_ReceiveEnterReward = 56001,
++        WelcomeCampaign_MissionList = 56002,
++        WelcomeCampaign_MissionReward = 56003,
++        WelcomeCampaign_MissionMultipleReward = 56004,
++        WelcomeCampaign_Check = 56005,
++        TacticalRelay_Lobby = 57000,
++        TacticalRelay_RankingInfo = 57001,
++        TacticalRelay_EnterBattle = 57002,
++        TacticalRelay_EndBattle = 57003,
++        TacticalRelay_GiveUp = 57004,
++        CharacterAdaptation_Sync = 58000,
++        CharacterAdaptation_Start = 58001,
++        CharacterAdaptation_GrowthStep = 58002,
++        CharacterAdaptation_Receive = 58003,
++        VoiceMail_List = 60000,
++        VoiceMail_Read = 60001,
+     }
+ 
+     public enum ServerNotificationFlag : int
+@@ -1275,5 +1297,3 @@ namespace Schale.MX.NetworkProtocol
+ }
+ 
+ 
+-
+-
+diff --git a/Shittim-Server/Commands/AccountDataCommand.cs b/Shittim-Server/Commands/AccountDataCommand.cs
+index 978a300..fb9e51f 100644
+--- a/Shittim-Server/Commands/AccountDataCommand.cs
++++ b/Shittim-Server/Commands/AccountDataCommand.cs
+@@ -157,7 +157,8 @@ namespace Shittim.Commands
+             }
+ 
+             context.MemoryLobbies.RemoveRange(context.MemoryLobbies.Where(x => x.AccountServerId == connection.AccountServerId));
+-            var memoryLobbyData = connection.Mapper.Map<List<MemoryLobbyDBServer>>(accountLoginSyncData.MemoryLobbyListResponse.MemoryLobbyDBs);
++            var memoryLobbyData = (accountLoginSyncData.MemoryLobbyListResponse.MemoryLobbyIds ?? [])
++                .Select(id => new MemoryLobbyDBServer { MemoryLobbyUniqueId = id }).ToList();
+             context.AddMemoryLobbies(connection.AccountServerId, memoryLobbyData.ToArray());
+ 
+             Dictionary<long, long> oldCafeDbIdToCafeId = new();
+@@ -297,7 +298,7 @@ namespace Shittim.Commands
+                 },
+                 MemoryLobbyListResponse = new MemoryLobbyListResponse()
+                 {
+-                    MemoryLobbyDBs = context.GetAccountMemoryLobbies(account.ServerId).ToMapList(mapper),
++                    MemoryLobbyIds = context.GetAccountMemoryLobbies(account.ServerId).Select(x => x.MemoryLobbyUniqueId).ToList(),
+                 },
+                 CampaignListResponse = new CampaignListResponse()
+                 {
+@@ -311,7 +312,7 @@ namespace Shittim.Commands
+                 },
+                 ScenarioListResponse = new ScenarioListResponse()
+                 {
+-                    ScenarioHistoryDBs = context.GetAccountScenarioHistories(account.ServerId).ToMapList(mapper),
++                    ScenarioHistoryIds = context.GetAccountScenarioHistories(account.ServerId).Select(x => x.ScenarioUniqueId).ToList(),
+                     ScenarioGroupHistoryDBs = context.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(mapper)
+                 },
+                 EventContentPermanentListResponse = new EventContentPermanentListResponse()
+diff --git a/Shittim-Server/Controllers/Api/GatewayController.cs b/Shittim-Server/Controllers/Api/GatewayController.cs
+index 05fbecd..ac5d372 100644
+--- a/Shittim-Server/Controllers/Api/GatewayController.cs
++++ b/Shittim-Server/Controllers/Api/GatewayController.cs
+@@ -114,6 +114,9 @@ namespace Shittim_Server.Controllers.Api
+ 
+         // Controllers are instantiated per request, so this safely carries the decoded body to CreateProtocolErrorResponse, which is reached from catch blocks where the local is out of scope and needs it to write a complete exchange to the wire dump.
+         private string _wireRequestJson = "";
++        private byte[]? _jpEkKey;
++        private byte[]? _jpEkIv;
++        private bool _jpEkUsed;
+         
+         // Official packet serialization rules, verified against live captures:
+         // - null members omitted, AND default-valued members omitted (0 / false / default enum / default DateTime): ServerNotification only appears when non-zero, ItemDB fields with 0/false vanish, an empty AccountRestrictionsDB serializes as {}.
+@@ -172,7 +175,28 @@ namespace Shittim_Server.Controllers.Api
+ 
+             try
+             {
++                var ekFile = Request.Form.Files.GetFile("ek");
++                if (ekFile != null)
++                    TryLoadJpEk(ekFile);
++                else
++                {
++                    // The JP client's "ek" part has no filename, so ASP.NET puts it in Form values, not Files.
++                    var ekValue = Request.Form["ek"].FirstOrDefault();
++                    if (!string.IsNullOrWhiteSpace(ekValue))
++                        TryLoadJpEk(ekValue!);
++                }
++                Console.WriteLine($"[JP-EK] ekPresent={(ekFile != null || Request.Form.ContainsKey("ek"))} key={(_jpEkKey != null)}");
++
+                 var gatewayPayload = DecodeGatewayPayload(formFile);
++                if (_jpEkUsed && _jpEkKey != null && _jpEkIv != null)
++                {
++                    var ekNode = JObject.Parse(gatewayPayload.Json);
++                    if (string.IsNullOrEmpty(ekNode["ClientGeneratedKey"]?.ToString()))
++                        ekNode["ClientGeneratedKey"] = Convert.ToBase64String(_jpEkKey);
++                    if (string.IsNullOrEmpty(ekNode["ClientGeneratedIV"]?.ToString()))
++                        ekNode["ClientGeneratedIV"] = Convert.ToBase64String(_jpEkIv);
++                    gatewayPayload = gatewayPayload with { Json = ekNode.ToString(Formatting.None) };
++                }
+                 responseCrypto = gatewayPayload.ResponseCrypto;
+ 
+                 var payloadStr = gatewayPayload.Json;
+@@ -528,6 +552,41 @@ namespace Shittim_Server.Controllers.Api
+                 return new GatewayPayload(plainJson, crc, typeConversion, responseCrypto);
+             }
+ 
++            // JP 1.75 sends the client-generated AES key/IV in the separate multipart field "ek"
++            // (RSA-OAEP-SHA1 of 16-byte key + 16-byte IV) instead of the Steam client's JSON fields.
++            // The handshake request is encrypted with that pair; later requests are decrypted by the
++            // remembered-session loop below. Keep the response envelope plaintext for the handshake so
++            // the handler's EncryptedKey/EncryptedSqlCipherKey fields are the only encrypted layer.
++            if (_jpEkKey != null && _jpEkIv != null)
++            {
++                try
++                {
++                    var jpDecrypted = HybridCryptor.DecryptTextAES(payload.Payload, _jpEkKey, _jpEkIv);
++                    if (TryReadJson(jpDecrypted, out var jpJson))
++                    {
++                        GatewaySessionCryptoBuilder.TouchAes(_jpEkKey, _jpEkIv);
++                        _jpEkUsed = true;
++                        LogGatewayPayloadLength(payload, crc, typeConversion);
++                        _logger.LogDebug(
++                            "Decoded JP gateway payload with ek key. CRC: 0x{Crc:X8}, TypeConversion: {TypeConversion}, Format: {Format}",
++                            crc,
++                            typeConversion,
++                            payload.Format);
++                        failure = "";
++                        return new GatewayPayload(jpJson, crc, typeConversion, GatewayCryptoContext.None);
++                    }
++                    else
++                    {
++                        Console.WriteLine($"[JP-EK] AES decrypted but not JSON: {jpDecrypted[..Math.Min(80, jpDecrypted.Length)]}");
++                    }
++                }
++                catch (Exception ex)
++                {
++                    Console.WriteLine("[JP-EK] AES decrypt threw: " + ex.GetBaseException().Message);
++                    _logger.LogDebug(ex, "JP ek AES decrypt attempt failed. Format: {Format}", payload.Format);
++                }
++            }
++
+             if (IsValidAesKeyLength(headerKey.Length) && headerIv.Length == 16)
+             {
+                 try
+@@ -661,6 +720,107 @@ namespace Shittim_Server.Controllers.Api
+             return length is 16 or 24 or 32;
+         }
+ 
++        // JP 1.75 gateway requests carry the client's ephemeral AES material in a second multipart field,
++        // "ek", as base64 of an RSA-OAEP-SHA1 block whose plaintext is [16-byte AES key][16-byte IV].
++        // The mx packet header has keyLen/ivLen 0 for that first request, so the usual header-key path
++        // cannot see it. Try a few lengths/offsets to stay tolerant of a leading length byte.
++        private void TryLoadJpEk(IFormFile ekFile)
++        {
++            try
++            {
++                using var reader = new StreamReader(ekFile.OpenReadStream(), Encoding.UTF8);
++                TryLoadJpEkText(reader.ReadToEnd());
++            }
++            catch (Exception ex)
++            {
++                Console.WriteLine("[JP-EK] failed: " + ex.GetBaseException().Message);
++                _logger.LogDebug(ex, "Failed to load JP ek key");
++            }
++        }
++
++        private void TryLoadJpEk(string ekText)
++        {
++            TryLoadJpEkText(ekText);
++        }
++
++        private void TryLoadJpEkText(string ekText)
++        {
++            try
++            {
++                var text = ekText.Trim();
++                Console.WriteLine($"[JP-EK] text len={text.Length}");
++                if (text.Length == 0)
++                    return;
++
++                var raw = Convert.FromBase64String(text);
++                Console.WriteLine($"[JP-EK] raw len={raw.Length}");
++                var privateKey = GetGatewayRsaPrivateKey();
++                if (string.IsNullOrWhiteSpace(privateKey))
++                {
++                    Console.WriteLine("[JP-EK] no private key");
++                    return;
++                }
++
++                using var rsa = RSA.Create();
++                if (!TryImportRsaPrivateKey(rsa, privateKey))
++                {
++                    Console.WriteLine("[JP-EK] private key import failed");
++                    return;
++                }
++
++                foreach (var offset in new[] { 0, 1, 2 })
++                {
++                    var remaining = raw.Length - offset;
++                    if (remaining is not (256 or 384 or 512))
++                        continue;
++
++                    var cipher = raw.Skip(offset).ToArray();
++                    foreach (var padding in GetRsaPaddings())
++                    {
++                        try
++                        {
++                            var plain = rsa.Decrypt(cipher, padding);
++                            if (plain.Length == 32)
++                            {
++                                _jpEkKey = plain[..16];
++                                _jpEkIv = plain[16..32];
++                                Console.WriteLine($"[JP-EK] loaded 32-byte key+iv via {padding}");
++                                _logger.LogDebug("Loaded JP ek AES-128 key+iv via {Padding}", padding);
++                                return;
++                            }
++
++                            if (plain.Length == 48)
++                            {
++                                _jpEkKey = plain[..32];
++                                _jpEkIv = plain[32..48];
++                                Console.WriteLine($"[JP-EK] loaded 48-byte key+iv via {padding}");
++                                _logger.LogDebug("Loaded JP ek AES-256 key+iv via {Padding}", padding);
++                                return;
++                            }
++
++                            if (plain.Length == 16)
++                            {
++                                _jpEkKey = plain;
++                                _jpEkIv = new byte[16];
++                                Console.WriteLine($"[JP-EK] loaded 16-byte key via {padding}");
++                                _logger.LogDebug("Loaded JP ek AES-128 key via {Padding}", padding);
++                                return;
++                            }
++                        }
++                        catch (CryptographicException)
++                        {
++                            // Wrong padding for this key; try the next one.
++                        }
++                    }
++                }
++            }
++            catch (Exception ex)
++            {
++                Console.WriteLine("[JP-EK] failed: " + ex.GetBaseException().Message);
++                _logger.LogDebug(ex, "Failed to load JP ek key");
++            }
++        }
++
+         private static bool TryDecryptRsaPayload(byte[] payload, out string json)
+         {
+             json = "";
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/AccountHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/AccountHandler.cs
+index 530914d..8f2a505 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/AccountHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/AccountHandler.cs
+@@ -1,3 +1,4 @@
++using System.Globalization;
+ using System.Text;
+ using AutoMapper;
+ using Microsoft.EntityFrameworkCore;
+@@ -55,6 +56,17 @@ public class AccountHandler : ProtocolHandlerBase
+         _cafeManager = cafeManager;
+     }
+ 
++    // JP clients only send ClientGeneratedKey/IV on the handshake protocols that need them. Later
++    // login calls (Account_CheckYostar/PassCheck) leave them empty and rely on the gateway AES
++    // session established by Queuing_GetAuthTicket, so building crypto there must be optional.
++    private static GatewaySessionCrypto? TryBuildGatewayCrypto(string? clientKey, string? clientIv)
++    {
++        if (string.IsNullOrWhiteSpace(clientKey) || string.IsNullOrWhiteSpace(clientIv))
++            return null;
++
++        return GatewaySessionCryptoBuilder.Build(clientKey, clientIv);
++    }
++
+     [ProtocolHandler(Protocol.Account_CheckNexon)]
+     public async Task<AccountCheckNexonResponse> CheckNexon(
+         SchaleDataContext db,
+@@ -100,14 +112,17 @@ public class AccountHandler : ProtocolHandlerBase
+         }
+ 
+         var sessionKey = await _sessionService.GenerateSession(publisherId);
+-        var gatewayCrypto = GatewaySessionCryptoBuilder.Build(request.ClientGeneratedKey, request.ClientGeneratedIV);
++        var gatewayCrypto = TryBuildGatewayCrypto(request.ClientGeneratedKey, request.ClientGeneratedIV);
+         
+         response.ResultState = 1;
+         response.SessionKey = sessionKey;
+-        response.EncryptedKey = gatewayCrypto.EncryptedKey;
+-        response.SignedKey = gatewayCrypto.SignedKey;
+-        response.EncryptedIV = gatewayCrypto.EncryptedIV;
+-        response.SignedIV = gatewayCrypto.SignedIV;
++        if (gatewayCrypto != null)
++        {
++            response.EncryptedKey = gatewayCrypto.EncryptedKey;
++            response.SignedKey = gatewayCrypto.SignedKey;
++            response.EncryptedIV = gatewayCrypto.EncryptedIV;
++            response.SignedIV = gatewayCrypto.SignedIV;
++        }
+         return response;
+     }
+     [ProtocolHandler(Protocol.Account_Auth)]
+@@ -128,6 +143,7 @@ public class AccountHandler : ProtocolHandlerBase
+         response.CurrentVersion = Config.Instance.ServerConfiguration.AuthCurrentVersion;
+         response.MinimumVersion = 0;
+         response.IsDevelopment = false;
++        // GM: battle validation disabled on this private server so client-side battle cheats are accepted.
+         response.BattleValidation = false;
+         response.UpdateRequired = false;
+         response.TTSCdnUri = "https://ba.dn.nexoncdn.co.kr/tts/version2/";
+@@ -137,14 +153,21 @@ public class AccountHandler : ProtocolHandlerBase
+         response.AttendanceBookRewards = books;
+         response.AttendanceHistoryDBs = histories;
+         response.SeasonRecordDBs = await _seasonRecords.Login(db, account);
+-        response.StreakRecordDBs = await _streakRecords.Login(db, account);
+-        response.RepurchasableMonthlyProductCountDBs = [];
+-        response.MonthlyProductParcel = [];
+-        response.MonthlyProductMail = [];
+-        response.BiweeklyProductParcel = [];
+-        response.BiweeklyProductMail = [];
+-        response.WeeklyProductParcel = [];
+-        response.WeeklyProductMail = [];
++        response.StreakRecordDBs = await _streakRecords.Login(db, account) ?? [];
++        // Official returns the account's step-up package state; the JP client shows a
++        // repurchasable-popup and skips Account_LoginSync when the member is absent.
++        if (IsJpLinkedAccount(account.PublisherAccountId))
++            response.StepupPackageDBs = new List<StepupPackageDB> { new() { Id = 2, CurrentStep = 1 } };
++        // The JP 1.75 client must NOT see these members in Account_Auth: official omits them
++        // entirely, and their presence makes the client show a repurchasable-product popup and
++        // then fail its account-info sync with the "アカウント情報の連携中にエラー" dialog.
++        response.RepurchasableMonthlyProductCountDBs = null;
++        response.MonthlyProductParcel = null;
++        response.MonthlyProductMail = null;
++        response.BiweeklyProductParcel = null;
++        response.BiweeklyProductMail = null;
++        response.WeeklyProductParcel = null;
++        response.WeeklyProductMail = null;
+         // the support UID: an opaque 26-char base32 string, never empty on official.
+         response.EncryptedUID = BuildEncryptedUid(account.PublisherAccountId ?? account.ServerId);
+         response.AccountRestrictionsDB = new();
+@@ -152,9 +175,19 @@ public class AccountHandler : ProtocolHandlerBase
+         response.OptionDB = new();
+         // accountBanByNexonDBs / DailyRecordDBs stay null: official omits them. A false IsArenaAnonymous drops off the wire the same way, so serving the stored flag matches both captures.
+         response.IsArenaAnonymous = account.ContentInfo.Option.ArenaIsAnonymous;
+-        response.StaticOpenConditions = BuildStaticOpenConditions();
++        // JP official Account_Auth carries no StaticOpenConditions member either.
++        response.StaticOpenConditions = null;
+ 
+         response.AccountDB = _mapper.Map<AccountDB>(account);
++        // Official returning accounts carry both link timestamps; their presence is what the
++        // JP client keys its "already linked to a Yostar account" check on. The value is
++        // optional and configured per deployment (see SHITTIM_JP_* env vars).
++        if (IsJpLinkedAccount(account.PublisherAccountId))
++        {
++            var lastReturning = GetJpLastReturningDate();
++            if (lastReturning.HasValue)
++                response.AccountDB.LastReturningDate = lastReturning.Value;
++        }
+         // Official omits the envelope MissionProgressDBs unless the login created/changed progress (first-login-of-day packs); an empty [] is never sent.
+         // Battle-pass and event-content rows share the MissionProgresses table but never appear here on official - an id the client cannot resolve against MissionExcel/GuideMissionExcel poisons its mission model.
+         var missionProgresses = MissionHandler.FilterMissionScreenProgresses(
+@@ -225,9 +258,41 @@ public class AccountHandler : ProtocolHandlerBase
+             await db.SaveChangesAsync();
+     }
+ 
++    // Optional JP account-linking emulation. Values are supplied per deployment through
++    // environment variables so no account-specific identifiers are stored in the repository:
++    //   SHITTIM_JP_LINKED_ACCOUNT_ID   - PublisherAccountId that is linked to an official role
++    //   SHITTIM_JP_ENCRYPTED_UID       - that role's official EncryptedUID
++    //   SHITTIM_JP_LAST_RETURNING_UTC  - ISO-8601 timestamp for the returning-account marker
++    private static bool IsJpLinkedAccount(long? publisherAccountId)
++    {
++        var configured = Environment.GetEnvironmentVariable("SHITTIM_JP_LINKED_ACCOUNT_ID");
++        return long.TryParse(configured, out var linkedId) && linkedId != 0 && publisherAccountId == linkedId;
++    }
++
++    private static DateTime? GetJpLastReturningDate()
++    {
++        var raw = Environment.GetEnvironmentVariable("SHITTIM_JP_LAST_RETURNING_UTC");
++        if (string.IsNullOrWhiteSpace(raw))
++            return null;
++        if (!DateTime.TryParse(raw, CultureInfo.InvariantCulture,
++                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var value))
++            return null;
++        return DateTime.SpecifyKind(value, DateTimeKind.Utc);
++    }
++
+     // Deterministic 26-char base32 (A-Z2-7) support UID, mirroring the official format (e.g. "2YIXKGSNBP435QRHVUZD3VYUHE"). Opaque to the client.
+     private static string BuildEncryptedUid(long publisherAccountId)
+     {
++        // The JP client hands this value to the Yostar SDK when it checks account linking.
++        // If the deployment configures an already-linked official role, return its official
++        // EncryptedUID so the SDK accepts the local role instead of trying to bind a new one.
++        if (IsJpLinkedAccount(publisherAccountId))
++        {
++            var linkedUid = Environment.GetEnvironmentVariable("SHITTIM_JP_ENCRYPTED_UID");
++            if (!string.IsNullOrWhiteSpace(linkedUid))
++                return linkedUid.Trim();
++        }
++
+         const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+         var hash = System.Security.Cryptography.SHA256.HashData(
+             Encoding.UTF8.GetBytes($"shittim-uid:{publisherAccountId}"));
+@@ -444,7 +509,7 @@ public class AccountHandler : ProtocolHandlerBase
+ 
+         response.MemoryLobbyListResponse = new MemoryLobbyListResponse
+         {
+-            MemoryLobbyDBs = db.GetAccountMemoryLobbies(account.ServerId).ToMapList(_mapper)
++            MemoryLobbyIds = db.GetAccountMemoryLobbies(account.ServerId).Select(x => x.MemoryLobbyUniqueId).ToList()
+         };
+ 
+         response.CampaignListResponse = new CampaignListResponse
+@@ -496,7 +561,7 @@ public class AccountHandler : ProtocolHandlerBase
+ 
+         response.ScenarioListResponse = new ScenarioListResponse
+         {
+-            ScenarioHistoryDBs = db.GetAccountScenarioHistories(account.ServerId).ToMapList(_mapper),
++            ScenarioHistoryIds = db.GetAccountScenarioHistories(account.ServerId).Select(x => x.ScenarioUniqueId).ToList(),
+             ScenarioGroupHistoryDBs = db.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(_mapper)
+         };
+ 
+@@ -840,12 +905,23 @@ public class AccountHandler : ProtocolHandlerBase
+         AccountPassCheckRequest request,
+         AccountPassCheckResponse response)
+     {
+-        var gatewayCrypto = GatewaySessionCryptoBuilder.Build(request.ClientGeneratedKey, request.ClientGeneratedIV);
++        var gatewayCrypto = TryBuildGatewayCrypto(request.ClientGeneratedKey, request.ClientGeneratedIV);
+ 
+-        response.EncryptedKey = gatewayCrypto.EncryptedKey;
+-        response.SignedKey = gatewayCrypto.SignedKey;
+-        response.EncryptedIV = gatewayCrypto.EncryptedIV;
+-        response.SignedIV = gatewayCrypto.SignedIV;
++        if (gatewayCrypto != null)
++        {
++            response.EncryptedKey = gatewayCrypto.EncryptedKey;
++            response.SignedKey = gatewayCrypto.SignedKey;
++            response.EncryptedIV = gatewayCrypto.EncryptedIV;
++            response.SignedIV = gatewayCrypto.SignedIV;
++        }
++        else
++        {
++            // JP official sends these as empty strings, not omitted members.
++            response.EncryptedKey = "";
++            response.SignedKey = "";
++            response.EncryptedIV = "";
++            response.SignedIV = "";
++        }
+         return response;
+     }
+ 
+@@ -895,14 +971,17 @@ public class AccountHandler : ProtocolHandlerBase
+         }
+ 
+         var sessionKey = await _sessionService.GenerateSession(publisherId);
+-        var gatewayCrypto = GatewaySessionCryptoBuilder.Build(request.ClientGeneratedKey, request.ClientGeneratedIV);
++        var gatewayCrypto = TryBuildGatewayCrypto(request.ClientGeneratedKey, request.ClientGeneratedIV);
+ 
+         response.ResultState = 1;
+         response.SessionKey = sessionKey;
+-        response.EncryptedKey = gatewayCrypto.EncryptedKey;
+-        response.SignedKey = gatewayCrypto.SignedKey;
+-        response.EncryptedIV = gatewayCrypto.EncryptedIV;
+-        response.SignedIV = gatewayCrypto.SignedIV;
++        if (gatewayCrypto != null)
++        {
++            response.EncryptedKey = gatewayCrypto.EncryptedKey;
++            response.SignedKey = gatewayCrypto.SignedKey;
++            response.EncryptedIV = gatewayCrypto.EncryptedIV;
++            response.SignedIV = gatewayCrypto.SignedIV;
++        }
+         return response;
+     }
+ 
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/ConquestHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/ConquestHandler.cs
+index d3be5ca..a466dce 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/ConquestHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/ConquestHandler.cs
+@@ -111,7 +111,7 @@ public class ConquestHandler : ProtocolHandlerBase
+     {
+         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+ 
+-        if (request.BattleSummary?.EndType == BattleEndType.Clear)
++        if (true) // GM: 强制胜利
+         {
+             var (drops, resolver, tile) = await ConquerTile(db, account, request.EventContentId, request.Difficulty, request.TileUniqueId, payCost: false);
+ 
+@@ -395,7 +395,7 @@ public class ConquestHandler : ProtocolHandlerBase
+     {
+         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+ 
+-        if (request.BattleSummary?.EndType == BattleEndType.Clear)
++        if (true) // GM: 强制胜利
+         {
+             var (drops, resolver, tile) = await ConquerTile(db, account, request.EventContentId, request.Difficulty, request.TileUniqueId, payCost: false);
+ 
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/EchelonHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/EchelonHandler.cs
+index 821fd62..3634f7b 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/EchelonHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/EchelonHandler.cs
+@@ -115,4 +115,58 @@ public class EchelonHandler : ProtocolHandlerBase
+ 
+         return response;
+     }
++
++    [ProtocolHandler(Protocol.Echelon_BatchSave)]
++    public async Task<EchelonBatchSaveResponse> BatchSave(
++        SchaleDataContext db,
++        EchelonBatchSaveRequest request,
++        EchelonBatchSaveResponse response)
++    {
++        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        if (request.EchelonDBs != null)
++            foreach (var e in request.EchelonDBs)
++                await _echelonManager.SaveEchelon(db, account, e);
++        response.EchelonDBs = request.EchelonDBs;
++        return response;
++    }
++
++    [ProtocolHandler(Protocol.Echelon_Suggestion)]
++    public async Task<EchelonSuggestionResponse> Suggestion(
++        SchaleDataContext db,
++        EchelonSuggestionRequest request,
++        EchelonSuggestionResponse response)
++    {
++        await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        return response;
++    }
++
++    [ProtocolHandler(Protocol.TacticalRelay_Lobby)]
++    public async Task<TacticalRelayLobbyResponse> TacticalRelayLobby(
++        SchaleDataContext db,
++        TacticalRelayLobbyRequest request,
++        TacticalRelayLobbyResponse response)
++    {
++        await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        return response;
++    }
++
++    [ProtocolHandler(Protocol.CharacterAdaptation_Sync)]
++    public async Task<CharacterAdaptationSyncResponse> CharacterAdaptationSync(
++        SchaleDataContext db,
++        CharacterAdaptationSyncRequest request,
++        CharacterAdaptationSyncResponse response)
++    {
++        await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        return response;
++    }
++
++    [ProtocolHandler(Protocol.VoiceMail_List)]
++    public async Task<VoiceMailListResponse> VoiceMailList(
++        SchaleDataContext db,
++        VoiceMailListRequest request,
++        VoiceMailListResponse response)
++    {
++        await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        return response;
++    }
+ }
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/EliminateRaidHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/EliminateRaidHandler.cs
+index 94f7db6..bc14d84 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/EliminateRaidHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/EliminateRaidHandler.cs
+@@ -143,6 +143,11 @@ public class EliminateRaidHandler : ProtocolHandlerBase
+             account.ContentInfo.EliminateRaidDataInfo.TimeBonus += request.Summary.EndFrame;
+             db.Entry(account).Property(x => x.ContentInfo).IsModified = true;
+             await db.SaveChangesAsync();
++
++            // 关键：未通关（失败/超时/演习）也必须结束这场 battle，
++            // 否则 RaidLobbyInfoDB 里仍带着 PlayingRaidDB，客户端退到大厅后会卡 now loading 死循环。
++            await _raidManager.FinishBattle(db, account);
++
+             response.ServerTimeTicks = _raidManager.GetRaidTimeTicks(account).Ticks;
+             return response;
+         }
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/FieldHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/FieldHandler.cs
+index d81d6e7..cc1d176 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/FieldHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/FieldHandler.cs
+@@ -256,7 +256,7 @@ public class FieldHandler : ProtocolHandlerBase
+             .FirstOrDefault(x => x.Id == request.Summary.StageId)
+             ?? throw new WebAPIException(WebAPIErrorCode.DataEntityNotFound, $"FieldContentStage {request.Summary.StageId} not found");
+ 
+-        var cleared = !request.Summary.IsAbort && request.Summary.EndType == BattleEndType.Clear;
++        var cleared = true; // GM: 服务器强制胜利(忽略客户端战斗结果)
+ 
+         var history = db.GetAccountCampaignStageHistories(account.ServerId)
+             .FirstOrDefault(x => x.StageUniqueId == stage.Id);
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/MemoryLobbyHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/MemoryLobbyHandler.cs
+index 18c7aa1..6c37dd1 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/MemoryLobbyHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/MemoryLobbyHandler.cs
+@@ -31,7 +31,7 @@ public class MemoryLobbyHandler : ProtocolHandlerBase
+     {
+         var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
+ 
+-        response.MemoryLobbyDBs = db.GetAccountMemoryLobbies(account.ServerId).ToMapList(_mapper);
++        response.MemoryLobbyIds = db.GetAccountMemoryLobbies(account.ServerId).Select(x => x.MemoryLobbyUniqueId).ToList();
+ 
+         return response;
+     }
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/MissionHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/MissionHandler.cs
+index 41a62d1..389c27d 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/MissionHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/MissionHandler.cs
+@@ -96,12 +96,51 @@ public class MissionHandler : ProtocolHandlerBase
+         }
+ 
+         // Mission_List always carries today's sudden-mission definition, never {}.
+-        response.DailySuddenMissionInfo = BuildDailySuddenMissionInfo(account);
+-        response.ClearedOrignalMissionIds = BuildClearedOriginalMissionIds(db, account, request.EventContentId);
++        // BISECT: test whether the JP missions screen crash comes from these members.
++        response.DailySuddenMissionInfo = null;
++        response.ClearedOrignalMissionIds = null;
+ 
+         return response;
+     }
+ 
++    // JP 1.75 sends this right after login for missions the client wants a retroactive
++    // progress check for (MissionUniqueIds). Official answers with the matching progress
++    // rows and an empty DeferredMissionUniqueIds; without it the client shows the generic
++    // "アカウント情報の連携中にエラーが発生しました" dialog and bounces back to the title.
++    [ProtocolHandler(Protocol.Mission_Retroactive)]
++    public async Task<MissionRetroactiveResponse> Retroactive(
++        SchaleDataContext db,
++        MissionRetroactiveRequest request,
++        MissionRetroactiveResponse response)
++    {
++        var account = await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++
++        var progress = db.GetAccountMissionProgresses(account.ServerId).ToList();
++        if (request.MissionUniqueIds is { Count: > 0 })
++        {
++            var ids = request.MissionUniqueIds.ToHashSet();
++            response.MissionProgressDBs = _mapper.Map<List<MissionProgressDB>>(
++                progress.Where(p => ids.Contains(p.MissionUniqueId)));
++        }
++        else
++        {
++            response.MissionProgressDBs = _mapper.Map<List<MissionProgressDB>>(progress);
++        }
++
++        response.DeferredMissionUniqueIds = new List<long>();
++        return response;
++    }
++
++    [ProtocolHandler(Protocol.Mission_NotifyUIEntered)]
++    public async Task<MissionNotifyUIEnteredResponse> NotifyUIEntered(
++        SchaleDataContext db,
++        MissionNotifyUIEnteredRequest request,
++        MissionNotifyUIEnteredResponse response)
++    {
++        await _sessionService.GetAuthenticatedUser(db, request.SessionKey);
++        return response;
++    }
++
+     // The game day rolls at 04:00 and weeks start Monday, same windows as ShopManager.PeriodStart. Ids outside MissionExcel (guide/event claims) have no reset type and always survive.
+     internal static List<long> CurrentWindowClaims(
+         IEnumerable<(long MissionUniqueId, DateTime CompleteTime)> histories,
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/MultiFloorRaidHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/MultiFloorRaidHandler.cs
+index c7fcc8c..2aa8ca5 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/MultiFloorRaidHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/MultiFloorRaidHandler.cs
+@@ -145,7 +145,7 @@ public class MultiFloorRaidHandler : ProtocolHandlerBase
+             db.MultiFloorRaids.Add(existingRaid);
+         }
+ 
+-        if (!request.Summary.IsAbort && request.Summary.EndType == BattleEndType.Clear)
++        if (true) // GM: 强制胜利
+         {
+             existingRaid.SeasonId = existingRaid.SeasonId != multiFloorRaidData.SeasonId 
+                 ? multiFloorRaidData.SeasonId 
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/PermanentRaidHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/PermanentRaidHandler.cs
+index 9b19387..c4542e5 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/PermanentRaidHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/PermanentRaidHandler.cs
+@@ -132,7 +132,7 @@ public class PermanentRaidHandler : ProtocolHandlerBase
+ 
+         if (battle.Status == RaidStatus.Playing)
+         {
+-            var cleared = !summary.IsAbort && summary.EndType == BattleEndType.Clear && summary.Winner == GroupTag.Group01;
++            var cleared = true; // GM: 强制胜利
+             battle.Status = cleared ? RaidStatus.Clear : RaidStatus.Close;
+             battle.EndDate = account.GameSettings.ServerDateTime();
+             var party = summary.Group01Summary;
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioHandler.cs
+index e8feba2..8928bfd 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioHandler.cs
+@@ -39,7 +39,7 @@ public class ScenarioHandler : ProtocolHandlerBase
+ 
+         response.ScenarioCollectionDBs = [];
+         response.ScenarioGroupHistoryDBs = db.GetAccountScenarioGroupHistories(account.ServerId).ToMapList(_mapper);
+-        response.ScenarioHistoryDBs = db.GetAccountScenarioHistories(account.ServerId).ToMapList(_mapper);
++        response.ScenarioHistoryIds = db.GetAccountScenarioHistories(account.ServerId).Select(x => x.ScenarioUniqueId).ToList();
+ 
+         return response;
+     }
+diff --git a/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioStrategyHandler.cs b/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioStrategyHandler.cs
+index 2457f43..2b69746 100644
+--- a/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioStrategyHandler.cs
++++ b/Shittim-Server/Core/NetworkProtocol/Handlers/ScenarioStrategyHandler.cs
+@@ -220,7 +220,7 @@ public class ScenarioStrategyHandler : ProtocolHandlerBase
+ 
+         var isStageClear = false;
+         var endBattleType = CampaignEndBattle.Win;
+-        var tacticWon = !request.Summary.IsAbort && request.Summary.EndType == BattleEndType.Clear;
++        var tacticWon = true; // GM: 强制胜利
+ 
+         if (!tacticWon)
+         {
+diff --git a/Shittim-Server/GameClient/GameClientService.cs b/Shittim-Server/GameClient/GameClientService.cs
+index 186bdb9..1b687ca 100644
+--- a/Shittim-Server/GameClient/GameClientService.cs
++++ b/Shittim-Server/GameClient/GameClientService.cs
+@@ -14,7 +14,15 @@ namespace Shittim_Server.GameClient
+ 
+         public async Task StartAsync(CancellationToken cancellationToken)
+         {
+-            await _schaleAI.InitializeSchale();
++            try
++            {
++                await _schaleAI.InitializeSchale();
++            }
++            catch (Exception ex)
++            {
++                // The AI client is optional; a schema mismatch in one table must not stop the server from accepting logins.
++                Console.WriteLine("[GameClientService] AI client init skipped: " + ex.GetBaseException().Message);
++            }
+         }
+ 
+         public Task StopAsync(CancellationToken cancellationToken)
+diff --git a/Shittim-Server/Services/ClientExcelSchema.cs b/Shittim-Server/Services/ClientExcelSchema.cs
+index e9675f1..b315531 100644
+--- a/Shittim-Server/Services/ClientExcelSchema.cs
++++ b/Shittim-Server/Services/ClientExcelSchema.cs
+@@ -12,13 +12,33 @@ namespace BlueArchiveAPI.Services
+     {
+         private static readonly Lazy<Dictionary<string, List<string>>?> Orders = new(ReadClientFieldOrders);
+ 
++        // The metadata reader above knows IL2CPP metadata v24-v31. The JP 1.75 client ships metadata v39
++        // (Unity 6000.3), so its layouts cannot be read here. These lists were extracted by hand from that
++        // global-metadata.dat's property table for the tables the server currently needs realigned.
++        private static readonly Dictionary<string, List<string>> FallbackOrders = new(StringComparer.Ordinal)
++        {
++            ["EliminateRaidStageExcel"] = new List<string>
++            {
++                "Id", "UseBossIndex", "UseBossAIPhaseSync", "RaidBossGroup", "RaidEnterCostType",
++                "RaidEnterCostId", "RaidEnterCostAmount", "BossSpinePath", "PortraitPath", "BGPath",
++                "RaidCharacterId", "BossCharacterIdLength", "Difficulty", "IsOpen", "MaxPlayerCount",
++                "RaidRoomLifeTime", "ExtraRoomLifeTime", "BattleDuration", "GroundId", "RaidBossGroupType",
++                "EnterTimeLine", "TacticEnvironment", "DefaultClearScore", "MaximumScore",
++                "PerSecondMinusScore", "HPPercentScore", "MinimumAcquisitionScore", "MaximumAcquisitionScore",
++                "RaidRewardGroupId", "BattleReadyTimelinePathLength", "BattleReadyTimelinePhaseStartLength",
++                "BattleReadyTimelinePhaseEndLength", "VictoryTimelinePath", "PhaseChangeTimelinePath",
++                "TimeLinePhase", "EnterScenarioKey", "ClearScenarioKey", "ShowSkillCard", "BossBGInfoKey",
++                "EchelonExtensionType"
++            },
++        };
++
+         internal static bool Available => Orders.Value != null;
+ 
+         // ourType is the FooExcelT object-API class; its property declaration order is the compiled model's slot order.
+         // Returns null when the table needs no realignment: layouts identical, client only appended fields, or the metadata is not readable.
+         internal static int[]? SlotMapFor(Type ourType, string excelName)
+         {
+-            var client = Orders.Value?.GetValueOrDefault(excelName);
++            var client = Orders.Value?.GetValueOrDefault(excelName) ?? FallbackOrders.GetValueOrDefault(excelName);
+             if (client == null)
+                 return null;
+ 
+diff --git a/Shittim-Server/Services/EliminateRaidManager.cs b/Shittim-Server/Services/EliminateRaidManager.cs
+index 4d5f5a2..a951185 100644
+--- a/Shittim-Server/Services/EliminateRaidManager.cs
++++ b/Shittim-Server/Services/EliminateRaidManager.cs
+@@ -105,6 +105,22 @@ public class EliminateRaidManager
+ 
+         var raidLobby = GetLobbyData(context, account);
+ 
++        // 自愈：上一场 battle 已经 EndBattle（已有 BattleSummary）但大厅还挂着 PlayingRaidDB，
++        // 说明上次未通关走了旧路径没清理。清掉它，避免客户端一直转圈请求 Lobby。
++        if (raidLobby?.PlayingRaidDB != null)
++        {
++            var pending = context.RaidSummaries.FirstOrDefault(x =>
++                x.AccountServerId == account.ServerId &&
++                x.ContentType == ContentTypeSummary.EliminateRaid &&
++                x.BattleStatus == BattleStatus.Pending &&
++                x.BattleSummaryIds.Count > 0);
++            if (pending != null)
++            {
++                await FinishBattle(context, account);
++                raidLobby = GetLobbyData(context, account);
++            }
++        }
++
+         DateTime serverTime = DateTime.Parse(targetSeason.SeasonStartData);
+         DateTime seasonEnd = DateTime.Parse(targetSeason.SeasonEndData);
+         DateTime settlementEnd = DateTime.Parse(targetSeason.SettlementEndDate);
+@@ -361,6 +377,39 @@ public class EliminateRaidManager
+         return raidCleared;
+     }
+ 
++    // 战斗已结束（失败/超时/演习）时调用：把这一场 battle 关闭、清掉大厅的“进行中”状态，
++    // 但保留 RaidDB 上的 Boss 剩余血量（大决战可再次 CreateBattle 继续打）。
++    public async Task FinishBattle(SchaleDataContext context, AccountDBServer account)
++    {
++        var raidLobby = GetLobbyData(context, account);
++        if (raidLobby != null)
++        {
++            raidLobby.PlayingRaidDB = null;
++            raidLobby.ParticipateCharacterServerIds = [];
++            context.EliminateRaidLobbyInfos.Update(raidLobby);
++        }
++
++        var battle = context.RaidBattles.FirstOrDefault(b =>
++            b.AccountServerId == account.ServerId &&
++            b.IsClear == false &&
++            b.ContentType == ContentType.EliminateRaid);
++        if (battle != null)
++        {
++            battle.IsClear = true;
++            context.RaidBattles.Update(battle);
++        }
++
++        var raidSummary = account.RaidSummaries.FirstOrDefault(b => b.ContentType == ContentTypeSummary.EliminateRaid);
++        if (raidSummary != null)
++        {
++            raidSummary.BattleStatus = BattleStatus.Lose;
++            raidSummary.Score = 0;
++            context.RaidSummaries.Update(raidSummary);
++        }
++
++        await context.SaveChangesAsync();
++    }
++
+     public async Task ClearBossData(SchaleDataContext context, AccountDBServer account, RaidStatus raidStatus, long totalScore = 0)
+     {
+         var raidLobby = GetLobbyData(context, account);

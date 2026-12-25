@@ -1,0 +1,43 @@
+# ── runtime / local server data ────────────────────────────────────────────
+/work/
+/jp_resources/
+/assetdl/
+/capture/
+/logs/
+/proxy/
+/localserve/
+/cafe/
+/servers/
+/tools/
+*.sqlite3
+*.sqlite3-*
+*.log
+*.out
+*.pid
+
+# ── local build output ─────────────────────────────────────────────────────
+module/build/
+module/dist/
+module/keys/
+module/stubs/**/*.class
+module/tools/__pycache__/
+__pycache__/
+*.pyc
+
+# ── editor / OS noise ──────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+# scratch connection-string artifacts
+/file:*
+
+# database backups
+*.sqlite3*
+
+# local (untracked) JP account-linking values
+.env.local
+
+# direct/offline release build artifacts
+/ba_offline-direct-*.zip
+/rootfs-clean.tar.gz

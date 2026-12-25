@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b14"/>
+      <stop offset="0.55" stop-color="#0c1526"/>
+      <stop offset="1" stop-color="#14274a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4a9eff"/>
+      <stop offset="1" stop-color="#7ee0ff"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.15" cy="0.15" r="0.7">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="360" fill="url(#bg)"/>
+  <rect width="1280" height="360" fill="url(#glow)"/>
+  <g opacity="0.18" stroke="#6fb7ff" stroke-width="1" fill="none">
+    <circle cx="1080" cy="80" r="120"/><circle cx="1080" cy="80" r="180"/>
+    <circle cx="1080" cy="80" r="240"/><circle cx="1150" cy="300" r="90"/>
+  </g>
+  <g opacity="0.5">
+    <path d="M0 300 L1280 240" stroke="#3b82f6" stroke-width="2"/>
+    <path d="M0 316 L1280 256" stroke="#7ee0ff" stroke-width="1"/>
+  </g>
+  <rect x="64" y="72" width="6" height="96" rx="3" fill="url(#accent)"/>
+  <text x="92" y="118" font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" font-size="58" font-weight="700" fill="#f2f7ff" letter-spacing="3">SCHALE</text>
+  <text x="92" y="166" font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" font-size="30" font-weight="400" fill="#8fc6ff" letter-spacing="7">GM TOOLKIT</text>
+  <text x="94" y="212" font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" font-size="19" fill="#93a7c7">Blue Archive · Offline Private Server + LSPosed Native Overlay</text>
+  <g font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" font-size="16" font-weight="600">
+    <rect x="92" y="240" width="92" height="34" rx="17" fill="#12233f" stroke="#4a9eff" stroke-opacity="0.6"/>
+    <text x="111" y="262" fill="#cfe6ff">0 CD</text>
+    <rect x="198" y="240" width="128" height="34" rx="17" fill="#12233f" stroke="#4a9eff" stroke-opacity="0.6"/>
+    <text x="217" y="262" fill="#cfe6ff">GOD MODE</text>
+    <rect x="340" y="240" width="146" height="34" rx="17" fill="#12233f" stroke="#4a9eff" stroke-opacity="0.6"/>
+    <text x="359" y="262" fill="#cfe6ff">INSTANT KILL</text>
+  </g>
+  <text x="1216" y="70" text-anchor="end" font-family="'Segoe UI', 'Noto Sans', Arial, sans-serif" font-size="18" fill="#7e93b3">v1.0.14</text>
+</svg>

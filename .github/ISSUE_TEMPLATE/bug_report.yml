@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a problem with the module or the server patch
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove any account IDs, tokens or other personal data from logs before attaching them.
+  - type: input
+    id: module-version
+    attributes:
+      label: Module version
+      placeholder: "v1.0.14"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: Game version
+      placeholder: "1.75.479435"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device / Android / root
+      placeholder: "e.g. Redmi ... / Android 15 / KernelSU"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, what happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Paste the relevant parts of ba_hook.log / ba_gm_ui.log or server logs.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed personal information (account IDs, tokens, ...) from logs and screenshots
+        - label: I checked that the module is enabled and scoped to com.YostarJP.BlueArchive

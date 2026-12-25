@@ -1,0 +1,392 @@
+diff --git a/module/build.sh b/module/build.sh
+index dfd63bb..9c799cb 100755
+--- a/module/build.sh
++++ b/module/build.sh
+@@ -28,7 +28,7 @@ fi
+ PKG="dev.schale.gmtoolkit"
+ LABEL="Schale GM Toolkit"
+ DESC="In-game GM overlay for Blue Archive (JP)"
+-VERSION="1.0.10"
++VERSION="1.0.13"
+ OUT="$ROOT/build"
+ DIST="$ROOT/dist"
+ 
+diff --git a/module/src/java/dev/schale/gmtoolkit/NativeModule.java b/module/src/java/dev/schale/gmtoolkit/NativeModule.java
+index 0a48583..271b9e4 100644
+--- a/module/src/java/dev/schale/gmtoolkit/NativeModule.java
++++ b/module/src/java/dev/schale/gmtoolkit/NativeModule.java
+@@ -10,6 +10,13 @@ import android.graphics.PixelFormat;
+ import android.graphics.Typeface;
+ import android.graphics.drawable.ColorDrawable;
+ import android.graphics.drawable.GradientDrawable;
++import android.net.ConnectivityManager;
++import android.net.LinkAddress;
++import android.net.LinkProperties;
++import android.net.Network;
++import android.net.NetworkCapabilities;
++import android.net.NetworkInfo;
++import android.os.Parcel;
+ import android.util.DisplayMetrics;
+ import android.util.TypedValue;
+ import android.view.Gravity;
+@@ -26,9 +33,14 @@ import android.widget.Switch;
+ import android.widget.TextView;
+ 
+ import java.io.FileOutputStream;
++import java.lang.reflect.Constructor;
++import java.lang.reflect.Method;
++import java.net.InetAddress;
+ import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
++import java.util.Collections;
+ import java.util.List;
++import java.util.Locale;
+ import java.util.WeakHashMap;
+ 
+ import de.robv.android.xposed.IXposedHookLoadPackage;
+@@ -47,6 +59,30 @@ public class NativeModule implements IXposedHookLoadPackage, IXposedHookZygoteIn
+     private static volatile boolean sUiHooked = false;
+     private static volatile SurfaceView sOverlay = null;
+     private static final WeakHashMap<Dialog, Boolean> sEnhancedDialogs = new WeakHashMap<>();
++    private static Object sFakeNetwork;
++    private static Object sFakeNetworkInfo;
++    private static Object sFakeLinkProperties;
++    private static Object sFakeNetworkCapabilities;
++
++    // Android refuses to run the DNS resolver at all when there is no active
++    // network (airplane mode). AiriSDK is Java/OkHttp, so resolve these names
++    // directly in-process. Native Unity traffic is covered by the libc hook in
++    // main.cpp. 127.0.0.2 is redirected to the local proxy by iptables.
++    private static final String[] OFFLINE_HOSTS = {
++            "prod-game.bluearchiveyostar.com",
++            "prod-gateway.bluearchiveyostar.com",
++            "prod-notice.bluearchiveyostar.com",
++            "prod-noticeindex.bluearchiveyostar.com",
++            "prod-clientpatch.bluearchiveyostar.com",
++            "prod-logcollector.bluearchiveyostar.com",
++            "yostar-serverinfo.bluearchiveyostar.com",
++            "jp-sdk-api.yostarplat.com",
++            "jp-sdk-api-bk.yostarplat.com",
++            "sdk-callback.yo-star.com",
++            "bluearchive.jp",
++            "ba-account-migration.yostar.co.jp",
++            "d2vaidpni345rp.cloudfront.net"
++    };
+ 
+     public static native void nativeSurfaceCreated(Surface surface);
+     public static native void nativeSurfaceChanged(int w, int h);
+@@ -64,6 +100,8 @@ public class NativeModule implements IXposedHookLoadPackage, IXposedHookZygoteIn
+         if (lpparam == null) return;
+         if (!TARGET_PACKAGE.equals(lpparam.packageName)) return;
+         try { System.loadLibrary("ba_mod"); } catch (Throwable ignored) {}
++        try { installDnsHooks(); } catch (Throwable ignored) {}
++        try { installNetworkStateHooks(); } catch (Throwable ignored) {}
+         if (sHooked) return;
+         sHooked = true;
+         try {
+@@ -77,6 +115,168 @@ public class NativeModule implements IXposedHookLoadPackage, IXposedHookZygoteIn
+         } catch (Throwable ignored) {}
+     }
+ 
++    private static boolean isOfflineHost(String host) {
++        if (host == null) return false;
++        String h = host.toLowerCase(Locale.US);
++        while (h.endsWith(".")) h = h.substring(0, h.length() - 1);
++        for (String item : OFFLINE_HOSTS) if (item.equals(h)) return true;
++        String[] suffixes = {
++                ".bluearchiveyostar.com", ".yostarplat.com", ".yo-star.com",
++                ".nexoncdn.co.kr", ".yostar.co.jp", ".bluearchive.jp"
++        };
++        for (String suffix : suffixes) if (h.endsWith(suffix)) return true;
++        return false;
++    }
++
++    private static InetAddress offlineAddress(String host) throws Exception {
++        return InetAddress.getByAddress(host, new byte[]{127, 0, 0, 2});
++    }
++
++    private static void installDnsHooks() {
++        XC_MethodHook getAll = new XC_MethodHook() {
++            @Override
++            protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
++                try {
++                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
++                    String host = (String) param.args[0];
++                    if (isOfflineHost(host)) {
++                        param.setResult(new InetAddress[]{offlineAddress(host)});
++                    }
++                } catch (Throwable ignored) {}
++            }
++        };
++        XC_MethodHook getOne = new XC_MethodHook() {
++            @Override
++            protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
++                try {
++                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
++                    String host = (String) param.args[0];
++                    if (isOfflineHost(host)) {
++                        param.setResult(offlineAddress(host));
++                    }
++                } catch (Throwable ignored) {}
++            }
++        };
++        try { XposedBridge.hookAllMethods(InetAddress.class, "getAllByName", getAll); } catch (Throwable ignored) {}
++        try { XposedBridge.hookAllMethods(InetAddress.class, "getByName", getOne); } catch (Throwable ignored) {}
++        // Newer Android builds route public InetAddress lookups through these
++        // hidden overloads. Hooking them too keeps behaviour consistent.
++        try { XposedBridge.hookAllMethods(InetAddress.class, "getAllByNameOnNet", getAll); } catch (Throwable ignored) {}
++        try { XposedBridge.hookAllMethods(InetAddress.class, "getByNameOnNet", getOne); } catch (Throwable ignored) {}
++    }
++
++    // In airplane mode Android reports no active network, even though the DNS
++    // hooks above make every game endpoint reachable. Unity's reachability
++    // probe (libgabriel) asks ConnectivityManager for the active network and
++    // its link properties. Provide a local-only connected network when the
++    // real one is absent; when a real network exists, keep the original result.
++    private static void installNetworkStateHooks() {
++        try {
++            Constructor<Network> c = Network.class.getDeclaredConstructor();
++            c.setAccessible(true);
++            sFakeNetwork = c.newInstance();
++        } catch (Throwable ignored) {
++            try { sFakeNetwork = Network.fromNetworkHandle(0x100000001L); } catch (Throwable ignored2) {}
++        }
++        if (sFakeNetwork == null) {
++            Parcel p = Parcel.obtain();
++            try {
++                p.writeInt(1);
++                p.setDataPosition(0);
++                sFakeNetwork = Network.CREATOR.createFromParcel(p);
++            } catch (Throwable ignored) {
++            } finally {
++                p.recycle();
++            }
++        }
++
++        try {
++            NetworkInfo ni = new NetworkInfo(1, 0, "MOBILE", "LTE");
++            ni.setDetailedState(NetworkInfo.DetailedState.CONNECTED, null, null);
++            sFakeNetworkInfo = ni;
++        } catch (Throwable ignored) {}
++
++        try {
++            LinkProperties lp = new LinkProperties();
++            lp.setInterfaceName("lo");
++            lp.setDnsServers(Collections.singletonList(InetAddress.getByName("127.0.0.1")));
++            try {
++                Constructor<LinkAddress> c =
++                        LinkAddress.class.getDeclaredConstructor(InetAddress.class, int.class);
++                c.setAccessible(true);
++                LinkAddress la = c.newInstance(InetAddress.getByName("127.0.0.1"), 8);
++                lp.setLinkAddresses(Collections.singletonList(la));
++            } catch (Throwable ignored) {}
++            sFakeLinkProperties = lp;
++        } catch (Throwable ignored) {}
++
++        try {
++            NetworkCapabilities nc = new NetworkCapabilities();
++            boolean added = false;
++            try {
++                Method add = NetworkCapabilities.class.getDeclaredMethod("addCapability", int.class);
++                add.setAccessible(true);
++                add.invoke(nc, NetworkCapabilities.NET_CAPABILITY_INTERNET);
++                add.invoke(nc, NetworkCapabilities.NET_CAPABILITY_VALIDATED);
++                add.invoke(nc, NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED);
++                added = nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
++            } catch (Throwable ignored) {}
++            if (added) sFakeNetworkCapabilities = nc;
++        } catch (Throwable ignored) {}
++
++        uiLog("netstate: network=" + (sFakeNetwork != null)
++                + " info=" + (sFakeNetworkInfo != null)
++                + " link=" + (sFakeLinkProperties != null)
++                + " caps=" + (sFakeNetworkCapabilities != null));
++
++        if (sFakeNetwork != null) {
++            try {
++                XposedBridge.hookAllMethods(ConnectivityManager.class, "getActiveNetwork",
++                        new XC_MethodHook() {
++                            @Override protected void afterHookedMethod(MethodHookParam param) {
++                                if (param.getResult() == null) param.setResult(sFakeNetwork);
++                            }
++                        });
++            } catch (Throwable ignored) {}
++        }
++        if (sFakeNetworkInfo != null) {
++            try {
++                XposedBridge.hookAllMethods(ConnectivityManager.class, "getActiveNetworkInfo",
++                        new XC_MethodHook() {
++                            @Override protected void afterHookedMethod(MethodHookParam param) {
++                                if (param.getResult() == null) param.setResult(sFakeNetworkInfo);
++                            }
++                        });
++            } catch (Throwable ignored) {}
++        }
++        if (sFakeNetwork != null && sFakeLinkProperties != null) {
++            try {
++                XposedBridge.hookAllMethods(ConnectivityManager.class, "getLinkProperties",
++                        new XC_MethodHook() {
++                            @Override protected void afterHookedMethod(MethodHookParam param) {
++                                if (param.args.length > 0 && param.args[0] == sFakeNetwork &&
++                                        param.getResult() == null) {
++                                    param.setResult(sFakeLinkProperties);
++                                }
++                            }
++                        });
++            } catch (Throwable ignored) {}
++        }
++        if (sFakeNetwork != null && sFakeNetworkCapabilities != null) {
++            try {
++                XposedBridge.hookAllMethods(ConnectivityManager.class, "getNetworkCapabilities",
++                        new XC_MethodHook() {
++                            @Override protected void afterHookedMethod(MethodHookParam param) {
++                                if (param.args.length > 0 && param.args[0] == sFakeNetwork &&
++                                        param.getResult() == null) {
++                                    param.setResult(sFakeNetworkCapabilities);
++                                }
++                            }
++                        });
++            } catch (Throwable ignored) {}
++        }
++    }
++
+     public static final class Hook extends XC_MethodHook {
+         @Override
+         protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+diff --git a/module/src/main.cpp b/module/src/main.cpp
+index 0b8993a..50757dd 100644
+--- a/module/src/main.cpp
++++ b/module/src/main.cpp
+@@ -51,7 +51,7 @@ static volatile int g_resumed = 0;
+ static volatile int g_il2cpp_bound = 0;
+ static volatile int g_hook_ok = 0;
+ static volatile int g_hook_total = 0;
+-#define GM_VERSION "1.0.3"
++#define GM_VERSION "1.0.13"
+ 
+ static void hlog(const char* msg) {
+   int fd = open("/data/user/0/com.YostarJP.BlueArchive/files/ba_hook.log", O_WRONLY|O_CREAT|O_APPEND, 0666);
+@@ -66,6 +66,94 @@ static void hlogf(const char* fmt, ...) {
+   va_end(ap);
+   hlog(buf);
+ }
++
++// ============ 无网络时的域名解析绕过 ============
++// Android 在飞行模式下会直接拒绝 DNS 查询。Unity 的 libunity/libcurl 通过
++// libc getaddrinfo 解析域名；这里把已知游戏域名改成 127.0.0.2，随后由设备
++// 的 iptables 规则转到本地 18080 透明代理。AiriSDK(Java/OkHttp) 由
++// NativeModule.java 里的 InetAddress hook 处理。
++struct addrinfo;
++typedef int (*getaddrinfo_fn)(const char*, const char*, const struct addrinfo*, struct addrinfo**);
++static getaddrinfo_fn g_real_getaddrinfo = NULL;
++static volatile int g_dns_hook_installed = 0;
++static const char* const kOfflineHosts[] = {
++  "prod-game.bluearchiveyostar.com",
++  "prod-gateway.bluearchiveyostar.com",
++  "prod-notice.bluearchiveyostar.com",
++  "prod-noticeindex.bluearchiveyostar.com",
++  "prod-clientpatch.bluearchiveyostar.com",
++  "prod-logcollector.bluearchiveyostar.com",
++  "yostar-serverinfo.bluearchiveyostar.com",
++  "jp-sdk-api.yostarplat.com",
++  "jp-sdk-api-bk.yostarplat.com",
++  "sdk-callback.yo-star.com",
++  "bluearchive.jp",
++  "ba-account-migration.yostar.co.jp",
++  "d2vaidpni345rp.cloudfront.net",
++  "yostar-oversea-client-logging.ap-southeast-1.log.aliyuncs.com",
++  "ap-southeast-1.log.aliyuncs.com",
++  "android.bugly.qq.com",
++  "app.adjust.com",
++  "app.adjust.io",
++  "firebaselogging.googleapis.com",
++  "firebaselogging-pa.googleapis.com",
++  "crashlyticsreports-pa.googleapis.com",
++  "ba.dn.nexoncdn.co.kr"
++};
++
++static bool offline_host_match(const char* host) {
++  if (!host) return false;
++  char name[256];
++  size_t n = 0;
++  while (host[n] && n + 1 < sizeof(name)) {
++    char c = host[n];
++    if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
++    name[n] = c;
++    n++;
++  }
++  name[n] = 0;
++  while (n > 0 && name[n - 1] == '.') name[--n] = 0;
++  for (size_t i = 0; i < sizeof(kOfflineHosts) / sizeof(kOfflineHosts[0]); i++) {
++    if (!strcmp(name, kOfflineHosts[i])) return true;
++  }
++  static const char* const suffixes[] = {
++    ".bluearchiveyostar.com", ".yostarplat.com", ".yo-star.com",
++    ".nexoncdn.co.kr", ".yostar.co.jp", ".bluearchive.jp"
++  };
++  for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]); i++) {
++    size_t hl = strlen(name), sl = strlen(suffixes[i]);
++    if (hl > sl && !strcmp(name + hl - sl, suffixes[i])) return true;
++  }
++  return false;
++}
++
++static int ba_getaddrinfo(const char* node, const char* service,
++                          const struct addrinfo* hints, struct addrinfo** res) {
++  if (!g_real_getaddrinfo) return -2;
++  if (offline_host_match(node)) {
++    return g_real_getaddrinfo("127.0.0.2", service, hints, res);
++  }
++  return g_real_getaddrinfo(node, service, hints, res);
++}
++
++static void install_dns_hook() {
++  if (g_dns_hook_installed || !g_lspHook) return;
++  void* fn = dlsym(RTLD_DEFAULT, "getaddrinfo");
++  if (!fn) {
++    hlog("dns hook: getaddrinfo symbol not found\n");
++    return;
++  }
++  void* backup = NULL;
++  int rc = g_lspHook(fn, (void*)&ba_getaddrinfo, &backup);
++  if (rc == 0 && backup) {
++    g_real_getaddrinfo = (getaddrinfo_fn)backup;
++    g_dns_hook_installed = 1;
++    hlog("dns hook: libc getaddrinfo hooked\n");
++  } else {
++    hlogf("dns hook: failed rc=%d backup=%p\n", rc, backup);
++  }
++}
++
+ static int flag_on(const char* key) {
+   int fd = open(FLAG_PATH, O_RDONLY);
+   if (fd < 0) return 0;
+@@ -806,6 +894,7 @@ extern "C" JNIEXPORT void JNICALL
+ Java_dev_schale_gmtoolkit_NativeModule_nativeOnResume(JNIEnv* env, jclass c) {
+   (void)env; (void)c;
+   g_resumed = 1;
++  install_dns_hook();
+ }
+ 
+ // ============ LSPosed 入口 ============
+@@ -815,6 +904,7 @@ static void on_module_loaded(const char* name, void* handle) {
+ 
+ extern "C" NativeOnModuleLoaded native_init(const NativeAPIEntries* entries) {
+   g_lspHook = entries->hookFunc;
++  install_dns_hook();
+   pthread_t t;
+   pthread_create(&t, NULL, init_thread, NULL);
+   return on_module_loaded;
+diff --git a/module/stubs/de/robv/android/xposed/XC_MethodHook.java b/module/stubs/de/robv/android/xposed/XC_MethodHook.java
+index 79d4ad4..4a9eb1f 100644
+--- a/module/stubs/de/robv/android/xposed/XC_MethodHook.java
++++ b/module/stubs/de/robv/android/xposed/XC_MethodHook.java
+@@ -6,6 +6,8 @@ public abstract class XC_MethodHook {
+     public static final class MethodHookParam {
+         public Object thisObject;
+         public Object[] args;
++        public void setResult(Object result) {}
++        public Object getResult() { return null; }
+     }
+     public class Unhook {}
+ }

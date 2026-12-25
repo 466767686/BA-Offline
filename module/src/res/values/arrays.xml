@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recommended LSPosed scope: pre-selects Blue Archive JP for the user. -->
+    <string-array name="xposedscope">
+        <item>com.YostarJP.BlueArchive</item>
+    </string-array>
+</resources>

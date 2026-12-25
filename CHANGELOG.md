@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to this project are documented here. This project follows
+[Semantic Versioning](https://semver.org/).
+
+## v1.1.0 — 2026-12-26
+
+### Added
+- **One-file direct bundle**: `ba_offline-direct-v1.3.zip` contains the
+  KernelSU/Magisk module, `runtime/ctl` + `runtime/device/`, and a clean
+  `rootfs.tar.gz` (~2.4 GB extracted). First boot copies the runtime, extracts
+  the rootfs, then starts the stack. Existing runtime/rootfs is never overwritten.
+- Generic AiriSDK mock and fresh database support for new users; no personal
+  email, token, account row, CA private key or save is included.
+- Dynamic game UID detection in device scripts (`stat` of the game data dir)
+  and dynamic Play Store/GMS UID detection in `gms_fastfail.sh`.
+- `server-module/build_direct.sh` to rebuild the direct bundle from a clean
+  rootfs archive.
+
+### Changed
+- `ctl start` re-reads the mitmproxy CA after services start, so a fresh rootfs
+  with no `.mitmproxy` gets a newly generated CA installed correctly.
+- `server-module` bumped to v1.3 (versionCode 4).
+- Clean runtime trims unused Python/CUDA/toolchain packages and .NET SDKs;
+  rootfs archive is about 1 GB compressed.
+
+## v1.0.14 — 2026-12-25
+
+### Added
+- **Standalone Android runtime**: `/data/adb/ba-offline/ctl`, a chroot service
+  layout, and `start_services.sh` / `stop_services.sh` that let the phone run
+  the local Shittim/mitmproxy/DNS/dashboard stack without a PC or the DSH app.
+- `server-module/` (`ba_offline` v1.2): KernelSU/Magisk module with boot
+  auto-start, module action button, `system/bin/ba-offline` CLI and a
+  `webroot` module WebUI.
+- **S.C.H.A.L.E. dashboard v3.0** (`dashboard/`): themed full dashboard with
+  assets, game overview/GM actions, service controls and embedded WebUI.
+- Device helpers for the standalone runtime: split-horizon `offline_dns.py`,
+  AiriSDK mock routing on port 18081, hosts/iptables/CA installers, CA
+  re-injection watcher, local DNS relay and IPv6 blocking.
+- `device/gms_fastfail.sh`: when no working VPN/Google route exists, Play
+  Store/GMS traffic is rejected immediately instead of waiting 40 seconds on
+  `play.googleapis.com`, removing long black-screen stalls on screen changes.
+
+### Changed
+- `ctl` moves itself and its child services to the root cgroup before starting
+  them. This prevents Android's cached-app freezer from freezing the server
+  while the KernelSU manager is cached (`dotnet` stuck in `do_freezer_trap`).
+- Standalone services keep `127.0.0.1`-only bindings and independent logs;
+  the dashboard is served on port 8787 and the module WebUI embeds it.
+- LSPosed build version bumped to 1.0.14.
+- Server setup documentation now points to the standalone runtime and documents
+  its prerequisite 15 GB rootfs.
+
+### Security
+- Standalone repository files contain only the public mitmproxy CA certificate
+  and device scripts. The CA private key, game database, captures and the
+  rootfs (including `.mitmproxy` keys) stay out of git.
+
+## v1.0.10 — 2026-12-22
+
+### Added
+- Native LSPosed module with an in-game ImGui overlay and three il2cpp-backed
+  battle helpers: Zero Cost, God Mode and Instant Kill.
+- Themed overlay with custom toggle cards, hook/FPS status row, collapsible
+  title bar and persistent switch state.
+- Optional AnimeGamesProxy integration: its injected dialogs are detected and
+  replaced with a focused five-switch proxy panel.
+- `xposedscope` recommended scope for `com.YostarJP.BlueArchive`.
+- Shittim-Server JP 1.75 compatibility patch: gateway AES handshake (`ek`),
+  protocol stubs, EliminateRaid schema fallback and Grand Assault result-state
+  fix.
+- JP 1.75 server config template, mitmproxy routing addon, Android helper
+  scripts and setup documentation.
+
+### Changed
+- The build pipeline compiles the manifest and resources with aapt2 and packs
+  every compiled resource entry into the APK.
+- JP account-linking emulation is configured through optional `SHITTIM_JP_*`
+  environment variables instead of account-specific values in the patch.
+
+### Fixed
+- Grand Assault practice / non-cleared battles no longer leave a stale
+  `PlayingRaidDB`, which caused the client to loop on `EliminateRaid_Lobby`.
+- `EliminateRaidStageExcel` schema drift in JP 1.75 (extra
+  `ExtraRoomLifeTime` field) no longer results in an empty Grand Assault lobby.
+
+### Security
+- Removed hard-coded account identifiers and encrypted UIDs from the public
+  server patch; deployment-specific linking values are supplied via environment
+  variables.
