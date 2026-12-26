@@ -5,18 +5,23 @@ All notable changes to this project are documented here. This project follows
 
 ## v1.1.3 — 2026-12-26
 
-- **New Gacha Studio dashboard tab**:
-  - per-banner custom featured/UP students;
-  - custom 3★ / 2★ / 1★ pools;
-  - per-banner 3★/2★/1★ rates and UP share;
-  - optional first-pull guaranteed character and 10-pull 3★ guarantee;
-  - banner search and character search;
-  - configuration saved to `gacha_config.json` and applied on the next pull.
-- Direct bundle refreshed to `ba_offline-direct-v1.6.zip`; the module v1.6
-  carries a small `rootfs_update/` overlay so server/dashboard changes no
-  longer require rebuilding the 2.4 GB rootfs.
-- Existing v1.5 users can update with the plain module v1.6 (no rootfs
-  redownload) or flash the direct v1.6 bundle.
+- **Gacha probability studio**: set per-banner 3★/2★/1★ rates, 3★ UP
+  share, first-pull guaranteed student and optional 10-pull 3★ guarantee;
+  saves to `gacha_config.json`. The previous custom student-pool selection
+  UI was removed because it did not change the client's banner presentation.
+- **Sensei level control**: set the account level to 1–90 from the dashboard.
+- **Cafe unlock**: ensure both cafe rooms, set rank 10 and add every
+  furniture item to the inventory.
+- **One-click unlock**: story, campaign, week/school dungeons, missions,
+  battle pass and cafe; the all-in-one action also collects students, items
+  and furniture.
+- **Automatic banner time**: selecting a banner can move the server time into
+  its sale period while the manual time machine remains available.
+- **Fresh-install metadata fix**: the module now invokes `patch_metadata.sh`
+  through `sh`; installers that drop the executable bit no longer skip the
+  gateway-key patch and leave the title screen failing with a data error.
+- Direct bundle refreshed to `ba_offline-direct-v1.8.zip`; module v1.8.
+  Existing runtime/rootfs users can update with the plain module ZIP.
 
 ## v1.1.2 — 2026-12-26
 

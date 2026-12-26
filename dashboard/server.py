@@ -9,6 +9,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -295,6 +296,12 @@ def do_demo_game_action(name, uid, args=None):
         k, v = args.get("key"), args.get("value")
         DEMO_STATE["settings"][k] = (v == "enable")
         return True, f"setting {k} {v} 已生效"
+    if name == "set_level":
+        level = int(args.get("level", 1))
+        if level < 1 or level > 90:
+            return False, "老师等级需在 1–90 之间"
+        DEMO_STATE["level"] = level
+        return True, f"老师等级已设置为 {level}（DEMO）"
     if name == "max_currency":
         DEMO_STATE["currencies"].update({"Gem": 999999999, "GemBonus": 999999999, "Gold": 999999999, "ActionPoint": 9999, "ArenaTicket": 9999, "RaidTicket": 9999, "MasterCoin": 9999999})
         return True, "全部常用货币已拉满"
@@ -310,6 +317,10 @@ def do_demo_game_action(name, uid, args=None):
         days = int(args.get("days", 0))
         DEMO_STATE["settings"]["changetime"] = {"enabled": days != 0, "offset": days}
         return True, f"游戏时间已偏移 {days:+d} 天"
+    if name == "gacha_time":
+        days = int(args.get("days", 0))
+        DEMO_STATE["settings"]["changetime"] = {"enabled": days != 0, "offset": days}
+        return True, f"[DEMO] 已切换到卡池时间（偏移 {days:+d} 天）"
     if name == "time_reset":
         DEMO_STATE["settings"]["changetime"] = {"enabled": False, "offset": 0}
         return True, "已恢复真实服务器时间"
@@ -342,6 +353,8 @@ def do_game_action(name, uid, args=None):
         return run_gm_command(uid, "unlockall story")
     if name == "unlock_campaign":
         return run_gm_command(uid, "unlockall campaign")
+    if name == "unlock_cafe":
+        return run_gm_command(uid, "unlockall cafe")
     if name == "unlock_extras":
         outs = []
         all_ok = True
@@ -354,15 +367,31 @@ def do_game_action(name, uid, args=None):
         outs = []
         all_ok = True
         for cmd in ("unlockall story", "unlockall campaign", "unlockall weekdungeon",
-                    "unlockall schooldungeon", "unlockall mission", "unlockbattlepass"):
+                    "unlockall schooldungeon", "unlockall mission", "unlockall cafe", "unlockbattlepass"):
             ok, o = run_gm_command(uid, cmd)
             all_ok = all_ok and ok
             outs.append(o)
         return all_ok, "\n".join(outs)
+    if name == "unlock_everything":
+        ok1, out1 = do_game_action("unlock_all_content", uid, args)
+        ok2, out2 = do_game_action("collect_all", uid, args)
+        return ok1 and ok2, out1 + "\n" + out2
     if name == "clear_inventory":
         if args.get("confirm") is not True:
             return False, "需要确认清空背包"
         return run_gm_command(uid, "clearinventory")
+    if name == "set_level":
+        try:
+            level = int(args.get("level"))
+        except Exception:
+            return False, "老师等级无效"
+        if level < 1 or level > 90:
+            return False, "老师等级需在 1–90 之间"
+        ok, data = admin_api("POST", "/api/admin/account/update",
+                             {"ServerId": int(uid), "Level": level, "Exp": 0}, timeout=30)
+        if not ok:
+            return False, str(data)
+        return True, f"老师等级已写入 {level}；重新进入游戏后生效"
     if name == "max_currency":
         outs = []
         ok_all = True
@@ -402,6 +431,30 @@ def do_game_action(name, uid, args=None):
         if days < -3650 or days > 3650:
             return False, "天数超出范围"
         return run_gm_command(uid, f"setting changetime {days}", timeout=30)
+    if name == "gacha_time":
+        try:
+            sale_from = datetime.strptime(str(args.get("saleFrom") or ""), "%Y-%m-%d %H:%M:%S")
+            sale_to = datetime.strptime(str(args.get("saleTo") or ""), "%Y-%m-%d %H:%M:%S")
+        except Exception:
+            return False, "卡池上下架时间无效"
+        if sale_to < sale_from:
+            return False, "卡池上下架时间顺序无效"
+        now = datetime.now()
+        if sale_from <= now <= sale_to:
+            target = now
+        elif sale_from > now:
+            target = sale_from + timedelta(days=1)
+        else:
+            target = sale_to - timedelta(days=1)
+        if target < sale_from:
+            target = sale_from
+        if target > sale_to:
+            target = sale_to
+        days = (target.date() - now.date()).days
+        if days < -3650 or days > 3650:
+            return False, f"目标时间超出时间机器范围（{days:+d} 天）"
+        ok, out = run_gm_command(uid, f"setting changetime {days}", timeout=30)
+        return ok, (f"{out} · 目标时间 {target:%Y-%m-%d %H:%M}（偏移 {days:+d} 天）" if ok else out)
     if name == "time_reset":
         return run_gm_command(uid, "setting changetime disable", timeout=30)
     if name == "custom_command":
@@ -589,7 +642,7 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         qs = parse_qs(u.query)
         if path == "/":
-            self.send_bytes(200, INDEX.encode("utf-8"), "text/html; charset=utf-8")
+            self.send_bytes(200, INDEX.encode("utf-8"), "text/html; charset=utf-8", {"Cache-Control": "no-store"})
             return
         if path == "/favicon.ico":
             fav = DASH / "assets" / "icon_96.webp"

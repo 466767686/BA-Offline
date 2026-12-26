@@ -75,6 +75,7 @@ patch and scripts are optional extras for people who want the full offline setup
 | **Reproducible build** | One-command build with a pinned ImGui copy; no Gradle project required |
 | **Standalone server runtime** | Ubuntu chroot under `/data/adb/ba-offline/rootfs`; Shittim, mitmproxy, local DNS and the dashboard start from a single root `ctl` script |
 | **KernelSU module** | `ba_offline` module: boot auto-start, module action button, `system/bin/ba-offline` CLI and v3.0 WebUI dashboard |
+| **Dashboard tools** | Per-banner gacha probability and guarantees, automatic banner-time switch, Sensei level control, cafe unlock and one-click story/stage/student collection |
 | **Reliability fixes** | Root-cgroup migration avoids the Android cached-app freezer; Google Play/GMS fast-fail removes 40 s black-screen stalls without a proxy |
 | **Direct offline bundle** | One flashable module with a clean rootfs, dynamic game-UID detection and a first-boot CA; no PC or source build required |
 
@@ -134,7 +135,7 @@ Follow the step-by-step guide in [docs/SERVER_SETUP.md](docs/SERVER_SETUP.md).
 
 The public distribution repository is
 **[466767686/BA-Offline](https://github.com/466767686/BA-Offline)**. The easiest
-on-device install is its Release asset **`ba_offline-direct-v1.6.zip`**:
+on-device install is its Release asset **`ba_offline-direct-v1.8.zip`**:
 
 1. Download it and flash it in KernelSU Manager (or Magisk Manager).
 2. Reboot once. On first boot `service.sh` copies the runtime and extracts the

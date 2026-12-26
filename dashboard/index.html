@@ -618,7 +618,7 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
     </span></button>
     <button class="nav-tab" data-view="gacha"><span class="in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
-      卡池工坊
+      概率工坊
     </span></button>
     <button class="nav-tab" data-view="logs"><span class="in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -675,7 +675,7 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
         <div class="quick-grid">
           <button class="quick-tile" data-jump="account"><b>一键拉满资产</b><span>青辉石、信用点、284 全学生满级</span></button>
           <button class="quick-tile" data-jump="control"><b>GM 悬浮与时间机器</b><span>0 费 / 秒杀 / 无敌 · 卡池日期调整</span></button>
-          <button class="quick-tile" data-jump="gacha"><b>卡池工坊</b><span>自定义 UP · 出货池 · 3★/2★/1★ 概率</span></button>
+          <button class="quick-tile" data-jump="gacha"><b>概率工坊</b><span>3★/2★/1★ 概率 · UP 占比 · 保底</span></button>
           <button class="quick-tile" data-jump="logs"><b>实时终端日志</b><span>支持关键词检索与一键复制</span></button>
         </div>
       </div>
@@ -695,6 +695,10 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
       <div class="panel-body">
         <div class="acct-bar">
           <select id="acctSel" aria-label="选择操作账号"></select>
+        </div>
+        <div class="form-row" style="margin-bottom:12px">
+          <input id="teacherLevel" class="mono" type="number" min="1" max="90" step="1" value="1" aria-label="老师等级">
+          <button id="btnSetLevel" class="ba-btn blue sm"><span class="in">写入老师等级</span></button>
         </div>
         <div id="resHud" class="res-hud"></div>
         <div id="miniStats" class="mini-stats"></div>
@@ -825,9 +829,11 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
       </div>
       <div class="panel-body">
         <div class="op-grid">
-          <button class="op-tile gold game-action" data-gact="unlock_all_content"><b>全部内容解锁</b><span>剧情 + 战役 + 副本 + 任务 + 通行证</span></button>
+          <button class="op-tile gold game-action" data-gact="unlock_everything"><b>一键全部解锁</b><span>剧情 + 关卡 + 咖啡厅 + 全部学生/资源</span></button>
+          <button class="op-tile game-action" data-gact="unlock_all_content"><b>全部内容解锁</b><span>剧情 + 战役 + 副本 + 任务 + 通行证 + 咖啡厅</span></button>
           <button class="op-tile game-action" data-gact="unlock_story"><b>主线与支线剧情</b><span>解锁全部主线 / 支线 / 特别篇</span></button>
           <button class="op-tile game-action" data-gact="unlock_campaign"><b>战役关卡全三星</b><span>普通 / 困难 / 额外关卡</span></button>
+          <button class="op-tile game-action" data-gact="unlock_cafe"><b>咖啡厅全解锁</b><span>两间咖啡厅满级 + 全部家具</span></button>
           <button class="op-tile game-action" data-gact="unlock_extras"><b>副本与通行证</b><span>战术 / 学园 / 任务 / 通行证</span></button>
         </div>
       </div>
@@ -884,8 +890,8 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
         <div class="panel-title-wrap">
           <span class="panel-accent pink"></span>
           <div>
-            <h3 class="panel-title">卡池工坊</h3>
-            <p class="panel-sub">对已上架的卡池覆盖 UP、出货池和概率；客户端封面与游戏内概率说明不会改变</p>
+            <h3 class="panel-title">抽卡概率</h3>
+            <p class="panel-sub">只调整已存在卡池的实际抽卡概率和保底；不修改卡池封面或游戏内概率弹窗</p>
           </div>
         </div>
         <button id="btnGachaReload" class="ba-btn sm"><span class="in">刷新</span></button>
@@ -896,6 +902,8 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
           <select id="gachaBanner" aria-label="选择卡池"></select>
           <span id="gachaStatus" class="live-pill">读取中</span>
         </div>
+        <p id="gachaLastPull" class="msg-line" style="margin-top:6px">最近抽卡：读取中…</p>
+        <label class="gacha-check"><input id="gachaAutoTime" type="checkbox" checked> 选择卡池时自动把服务器时间切换到该卡池的上架期间（切换后需重新进入游戏）</label>
         <div class="gacha-rate-grid" style="margin-top:13px">
           <label class="gacha-field"><span>3★ 概率（%）</span><input id="gachaRateSsr" class="mono" type="number" min="0" max="100" step="0.1" value="3"></label>
           <label class="gacha-field"><span>2★ 概率（%）</span><input id="gachaRateSr" class="mono" type="number" min="0" max="100" step="0.1" value="18.5"></label>
@@ -903,41 +911,18 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
         </div>
         <p id="gachaRateSum" class="msg-line" style="margin-top:7px">总和 100%（必须为 100）</p>
         <div class="gacha-grid" style="margin-top:10px">
-          <label class="gacha-field"><span>3★ 中 UP 学生所占比例（%）</span><input id="gachaPickupShare" class="mono" type="number" min="0" max="100" step="0.1" value="50"></label>
+          <label class="gacha-field"><span>3★ 中官方 UP 学生所占比例（%）</span><input id="gachaPickupShare" class="mono" type="number" min="0" max="100" step="0.1" value="50"></label>
           <label class="gacha-field"><span>首抽保底学生（可留空）</span><select id="gachaGuarantee"></select></label>
         </div>
         <label class="gacha-check"><input id="gachaGuarantee10" type="checkbox"> 10 连必出 3★（本 10 连没有 3★ 时最后一位保底）</label>
         <div class="chip-row" style="margin-top:14px">
           <button id="btnGachaSave" class="ba-btn gold sm"><span class="in">保存并生效</span></button>
-          <button id="btnGachaReset" class="ba-btn danger sm"><span class="in">清除此卡池自定义</span></button>
+          <button id="btnGachaReset" class="ba-btn danger sm"><span class="in">清除此卡池概率</span></button>
           <button id="btnGachaDefaults" class="ba-btn sm"><span class="in">填入默认概率</span></button>
         </div>
       </div>
     </div>
 
-    <div class="panel-card">
-      <div class="panel-head">
-        <div class="panel-title-wrap">
-          <span class="panel-accent gold"></span>
-          <div>
-            <h3 class="panel-title">学生池</h3>
-            <p class="panel-sub">留空表示使用官方默认池；UP 学生按上方比例从 3★ 中出现</p>
-          </div>
-        </div>
-      </div>
-      <div class="panel-body">
-        <div class="form-row">
-          <input id="gachaCharSearch" type="text" placeholder="搜索学生名称或 ID，过滤下方选项…" aria-label="搜索学生">
-        </div>
-        <div class="char-select-grid" style="margin-top:12px">
-          <label class="gacha-field"><span>UP 学生（多选）</span><select id="gachaFeaturedZone" class="char-select" multiple size="9" aria-label="UP 学生"></select></label>
-          <label class="gacha-field"><span>3★ 出货池（多选，留空=默认）</span><select id="gachaSsrPool" class="char-select" multiple size="9" aria-label="3★ 出货池"></select></label>
-          <label class="gacha-field"><span>2★ 出货池（多选，留空=默认）</span><select id="gachaSrPool" class="char-select" multiple size="9" aria-label="2★ 出货池"></select></label>
-          <label class="gacha-field"><span>1★ 出货池（多选，留空=默认）</span><select id="gachaRPool" class="char-select" multiple size="9" aria-label="1★ 出货池"></select></label>
-        </div>
-        <p class="gacha-hint">安卓上在多选中长按可多选；搜索框会过滤所有角色列表。保存后服务器会立即生效，下一次抽卡按新配置计算。游戏客户端里已有的卡池封面、标题和官方概率弹窗不会同步改变，但实际出货以服务器配置为准。</p>
-      </div>
-    </div>
   </section>
 
   <!-- VIEW 5: LOGS -->
@@ -992,7 +977,7 @@ footer code { font-family: var(--mono); color: var(--ink-2); }
     </button>
     <button class="m-tab" data-view="gacha">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>
-      卡池
+      概率
     </button>
     <button class="m-tab" data-view="logs">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -1037,8 +1022,9 @@ const ACTION_LABEL = {
   collect_all:'一键全收集', max_all:'全部学生满级', unlock_characters:'解锁全部学生',
   give_items:'给全物品', give_equip:'给全装备', max_currency:'货币一键拉满',
   set_currency:'设置货币', gm_flags:'GM 实时开关', unlock_all_content:'全部内容解锁',
-  unlock_story:'主线剧情解锁', unlock_campaign:'战役关卡解锁', unlock_extras:'副本与通行证解锁',
-  set_setting:'服务端规则设置', time_shift:'卡池时间偏移', time_reset:'恢复真实时间',
+  unlock_story:'主线剧情解锁', unlock_campaign:'战役关卡解锁', unlock_cafe:'咖啡厅解锁', unlock_everything:'一键全部解锁', unlock_extras:'副本与通行证解锁',
+  set_setting:'服务端规则设置', set_level:'老师等级', time_shift:'卡池时间偏移', time_reset:'恢复真实时间',
+  gacha_time:'卡池自动切换时间',
   clear_inventory:'清空背包', custom_command:'自定义 GM 命令'
 };
 
@@ -1130,7 +1116,6 @@ const GACHA_CATEGORY = {
   NormalGacha: '常驻', PickupGacha: 'UP', FesGacha: 'FES',
   LimitedGacha: '限定', TicketGacha: '券', SelectRecruit: '自选'
 };
-const GACHA_CHAR_SELECTS = ['gachaFeaturedZone', 'gachaSsrPool', 'gachaSrPool', 'gachaRPool'];
 
 function gachaBannerLabel(b) {
   const featured = (b.featured || []).map(f => f.name).slice(0, 3).join(' / ');
@@ -1145,16 +1130,7 @@ function gachaCharOptions(includeBlank) {
   return (includeBlank ? '<option value="">不设置</option>' : '') + opts;
 }
 function fillGachaCharacterSelects() {
-  const opts = gachaCharOptions(false);
-  GACHA_CHAR_SELECTS.forEach(id => { $(id).innerHTML = opts; });
   $('gachaGuarantee').innerHTML = gachaCharOptions(true);
-}
-function setGachaSelection(id, values) {
-  const wanted = new Set((values || []).map(v => String(v)));
-  Array.from($(id).options).forEach(opt => { opt.selected = wanted.has(opt.value); });
-}
-function getGachaSelection(id) {
-  return Array.from($(id).selectedOptions).map(opt => Number(opt.value)).filter(Boolean);
 }
 function updateGachaRateSum() {
   const total = Number($('gachaRateSsr').value) + Number($('gachaRateSr').value) + Number($('gachaRateR').value);
@@ -1163,19 +1139,6 @@ function updateGachaRateSum() {
   el.className = 'msg-line ' + (good ? 'good' : 'bad');
   el.textContent = good ? `总和 ${total.toFixed(2)}% · 可以保存` : `总和 ${Number.isFinite(total) ? total.toFixed(2) : '无效'}% · 必须为 100%`;
   return good;
-}
-function applyGachaFilter() {
-  const q = ($('gachaCharSearch').value || '').trim().toLowerCase();
-  const selects = [...GACHA_CHAR_SELECTS, 'gachaGuarantee'];
-  selects.forEach(id => {
-    Array.from($(id).options).forEach(opt => {
-      if (!opt.value) { opt.hidden = false; opt.style.display = ''; return; }
-      const match = !q || opt.textContent.toLowerCase().includes(q) || opt.value.includes(q);
-      const show = match || opt.selected;
-      opt.hidden = !show;
-      opt.style.display = show ? '' : 'none';
-    });
-  });
 }
 function applyGachaBannerFilter() {
   const q = ($('gachaBannerSearch').value || '').trim().toLowerCase();
@@ -1191,6 +1154,20 @@ function renderGachaBanner() {
   const b = (gachaData.banners || []).find(x => String(x.id) === String(bannerId));
   if (!b) return;
   const custom = gachaConfig.custom_banners && gachaConfig.custom_banners[String(b.id)];
+  const last = gachaData.lastPull || {};
+  const lastLine = $('gachaLastPull');
+  if (lastLine) {
+    if (last.shopId) {
+      const same = String(last.shopId) === String(b.id);
+      lastLine.textContent = `最近一次抽卡实际使用卡池 #${last.shopId} · GoodsId #${last.goodsId}`
+        + (last.at ? ` · ${new Date(last.at).toLocaleTimeString('zh-CN', {hour12:false})}` : '')
+        + (!same ? ` · 当前编辑 #${b.id}` : custom ? '' : ' · 当前卡池还没有概率配置，保存后才会生效');
+      lastLine.className = 'msg-line ' + ((same && !custom) ? 'bad' : '');
+    } else {
+      lastLine.textContent = '尚无抽卡记录；先选一个卡池，保存后去游戏里对应的卡池抽卡';
+      lastLine.className = 'msg-line';
+    }
+  }
   const def = b.defaultRates || {ssr: 3, sr: 18.5, r: 78.5};
   const rates = (custom && custom.rates) || def;
   $('gachaRateSsr').value = Number(rates.ssr ?? def.ssr);
@@ -1199,15 +1176,9 @@ function renderGachaBanner() {
   $('gachaPickupShare').value = Number(custom && custom.pickup_share != null ? custom.pickup_share : 50);
   $('gachaGuarantee').value = custom && custom.guaranteed_character ? String(custom.guaranteed_character) : '';
   $('gachaGuarantee10').checked = !!(custom && custom.guaranteed_ssr_10);
-  $('gachaStatus').textContent = custom ? '自定义生效中' : '默认配置';
+  $('gachaStatus').textContent = custom ? '概率已设定' : '默认概率';
   $('gachaStatus').style.color = custom ? 'var(--good)' : 'var(--muted)';
-  setGachaSelection('gachaFeaturedZone',
-    custom && Array.isArray(custom.featured) ? custom.featured : (b.featured || []).map(f => f.id));
-  setGachaSelection('gachaSsrPool', custom && Array.isArray(custom.ssr_pool) ? custom.ssr_pool : []);
-  setGachaSelection('gachaSrPool', custom && Array.isArray(custom.sr_pool) ? custom.sr_pool : []);
-  setGachaSelection('gachaRPool', custom && Array.isArray(custom.r_pool) ? custom.r_pool : []);
   updateGachaRateSum();
-  applyGachaFilter();
 }
 function collectGachaBannerConfig() {
   const ssr = Number($('gachaRateSsr').value);
@@ -1220,12 +1191,8 @@ function collectGachaBannerConfig() {
   const guarantee = $('gachaGuarantee').value;
   return {
     enabled: true,
-    featured: getGachaSelection('gachaFeaturedZone'),
     pickup_share: share,
     rates: { ssr, sr, r },
-    ssr_pool: getGachaSelection('gachaSsrPool'),
-    sr_pool: getGachaSelection('gachaSrPool'),
-    r_pool: getGachaSelection('gachaRPool'),
     guaranteed_character: guarantee ? Number(guarantee) : null,
     guaranteed_ssr_10: $('gachaGuarantee10').checked
   };
@@ -1254,17 +1221,19 @@ async function loadGachaStudio() {
     const sel = $('gachaBanner');
     const prev = sel.value;
     sel.innerHTML = (j.banners || []).map(b => `<option value="${b.id}">${esc(gachaBannerLabel(b))}</option>`).join('');
-    if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    const last = j.lastPull || {};
+    const lastMatch = last.shopId && (j.banners || []).find(b => String(b.id) === String(last.shopId));
+    if (lastMatch) sel.value = String(lastMatch.id);
+    else if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     else {
-      const preferred = (j.banners || [])
+      const latest = (j.banners || [])
         .filter(b => ['PickupGacha', 'LimitedGacha', 'FesGacha'].includes(b.category) && (b.featured || []).length)
-        .sort((a, b) => String(b.saleFrom || '').localeCompare(String(a.saleFrom || '')))[0]
-        || (j.banners || [])[0];
+        .sort((a, b) => String(b.saleFrom || '').localeCompare(String(a.saleFrom || '')))[0];
+      const preferred = latest || (j.banners || [])[0];
       if (preferred) sel.value = String(preferred.id);
     }
     $('gachaBannerSearch').value = '';
     applyGachaBannerFilter();
-    $('gachaCharSearch').value = '';
     renderGachaBanner();
   } catch (e) {
     $('gachaStatus').textContent = '读取失败';
@@ -1275,10 +1244,31 @@ async function loadGachaStudio() {
 function cloneGachaConfig() {
   return JSON.parse(JSON.stringify(gachaConfig || {}));
 }
+async function autoSetGachaTime() {
+  const b = gachaData && (gachaData.banners || []).find(x => String(x.id) === $('gachaBanner').value);
+  if (!b) return;
+  if (!b.saleFrom || !b.saleTo) {
+    showToast('这个卡池没有可用的上下架时间');
+    return;
+  }
+  try {
+    const r = await fetch('/api/game/action', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({action: 'gacha_time', uid: currentUid, saleFrom: b.saleFrom, saleTo: b.saleTo})
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || j.output || '切换时间失败');
+    showToast('服务器时间已切到该卡池期间，请重新进入游戏查看' + (j.output ? ' · ' + j.output : ''));
+  } catch (e) {
+    showToast('✗ 自动切换卡池时间失败：' + e.message, true);
+  }
+}
 
-$('gachaBanner').addEventListener('change', renderGachaBanner);
+$('gachaBanner').addEventListener('change', () => {
+  renderGachaBanner();
+  if ($('gachaAutoTime').checked) autoSetGachaTime();
+});
 $('gachaBannerSearch').addEventListener('input', applyGachaBannerFilter);
-$('gachaCharSearch').addEventListener('input', applyGachaFilter);
 ['gachaRateSsr', 'gachaRateSr', 'gachaRateR'].forEach(id => $(id).addEventListener('input', updateGachaRateSum));
 $('btnGachaReload').addEventListener('click', () => loadGachaStudio().then(() => showToast('卡池配置已刷新')));
 $('btnGachaDefaults').addEventListener('click', () => {
@@ -1428,6 +1418,9 @@ function renderGame(){
       $('miniStats').innerHTML = '';
     } else {
       state.textContent = `${d.nickname || 'Sensei'} · Lv.${d.level ?? '—'} · UID #${d.serverId}`;
+      if ($('teacherLevel') && document.activeElement !== $('teacherLevel')) {
+        $('teacherLevel').value = d.level ?? '';
+      }
       const c = d.currencies || {};
       $('resHud').innerHTML = `
         <div class="res-pill">
@@ -1477,6 +1470,8 @@ function renderGame(){
 
   document.querySelectorAll('.game-action, .amt-chip').forEach(b => b.disabled = disabled);
   $('btnSetCurrency').disabled = disabled;
+  $('teacherLevel').disabled = disabled;
+  $('btnSetLevel').disabled = disabled;
   $('btnTimeShift').disabled = disabled;
   $('btnGmOff').disabled = disabled;
   $('btnGmAllOn').disabled = disabled;
@@ -1565,6 +1560,11 @@ $('btnSetCurrency').addEventListener('click', () => {
   const amount = Number($('currencyAmount').value);
   if (!Number.isFinite(amount) || amount < 0) { showToast('请输入有效的货币数量'); return; }
   runGame('set_currency', {currencyType: cid, amount});
+});
+$('btnSetLevel').addEventListener('click', () => {
+  const level = Number($('teacherLevel').value);
+  if (!Number.isInteger(level) || level < 1 || level > 90) { showToast('老师等级需为 1–90'); return; }
+  runGame('set_level', {level});
 });
 $('btnTimeShift').addEventListener('click', () => {
   const days = Number($('timeDays').value);

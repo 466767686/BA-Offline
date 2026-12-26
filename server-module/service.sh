@@ -47,8 +47,10 @@ while [ "$(getprop sys.boot_completed)" != "1" ] && [ "$i" -lt 180 ]; do sleep 2
 sleep 5
 i=0
 while [ -z "$(pidof zygote64)" ] && [ "$i" -lt 60 ]; do sleep 2; i=$((i+1)); done
-if [ -x "$MODDIR/patch_metadata.sh" ]; then
-  "$MODDIR/patch_metadata.sh" "$MODDIR" >> "$LOGS/metadata_patch.log" 2>&1
+# Run through sh: some module installers do not preserve the executable bit,
+# which made fresh installs skip the metadata patch (gateway decode failures).
+if [ -f "$MODDIR/patch_metadata.sh" ]; then
+  sh "$MODDIR/patch_metadata.sh" "$MODDIR" >> "$LOGS/metadata_patch.log" 2>&1
 fi
 [ -x "$BASE/ctl" ] || exit 0
 "$BASE/ctl" start >> "$LOGS/boot.log" 2>&1
